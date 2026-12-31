@@ -32,6 +32,7 @@ class FeedTabs extends StatelessWidget {
     final side = MediaQuery.removePadding(
       context: context,
       removeBottom: !wide,
+      removeLeft: wide,
       child: child,
     );
     return Material(
@@ -43,7 +44,14 @@ class FeedTabs extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (wide) ...[
-                  if (isApple(context)) _sideBar(context) else _rail(context),
+                  // not next to what covers the right side of a screen
+                  MediaQuery.removePadding(
+                    context: context,
+                    removeRight: true,
+                    child: isApple(context)
+                        ? _sideBar(context)
+                        : _rail(context),
+                  ),
                   const VerticalDivider(width: 1),
                 ],
                 // keyed, so that the tabs stay mounted when the bar moves

@@ -50,7 +50,7 @@ void main() {
       await site.tap(find.text('Profile').last);
       expect(site.url, '/feed/profile?device=${device.name}');
       await site.tap(
-        device == Device.iphone || device == Device.ipad
+        device.platform == TargetPlatform.iOS
             ? find.byIcon(CupertinoIcons.gear)
             : find.byTooltip('Settings'),
       );

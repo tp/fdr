@@ -14,6 +14,14 @@ enum Device {
     screen: Size(412, 880),
     safeArea: EdgeInsets.only(top: 40, bottom: 48),
   ),
+
+  /// A foldable. This is its open, inner screen; see [outerScreen].
+  duo(
+    label: 'iPhone Duo',
+    platform: TargetPlatform.iOS,
+    screen: Size(951, 669),
+    safeArea: EdgeInsets.fromLTRB(0, 10, 84, 22),
+  ),
   ipad(
     label: 'iPad',
     platform: TargetPlatform.iOS,
@@ -40,7 +48,11 @@ enum Device {
   /// The screen, or the window at its default size.
   final Size screen;
 
-  /// What the status bar and the home indicator cover.
+  /// The screen of the closed [duo], on the outside.
+  static const outerScreen = Size(466, 678);
+
+  /// What the status bar and the home indicator cover. On the [duo], the
+  /// status bar is a column on the right.
   final EdgeInsets safeArea;
 
   static Device? named(String? name) => values.asNameMap()[name];

@@ -30,19 +30,28 @@ class MailColumns extends StatelessWidget {
         surface: theme.colorScheme.surfaceContainerLow,
       ),
     );
+    // only the last column is next to what covers the right side of a
+    // screen, and only the first one next to the left side
+    Widget inner(Widget column, {bool first = false, bool last = false}) =>
+        MediaQuery.removePadding(
+          context: context,
+          removeLeft: !first,
+          removeRight: !last,
+          child: column,
+        );
     final columns = Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (mailboxes case final mailboxes?) ...[
           SizedBox(
             width: 220,
-            child: Theme(data: sideBar, child: mailboxes),
+            child: Theme(data: sideBar, child: inner(mailboxes, first: true)),
           ),
           const VerticalDivider(width: 1),
         ],
-        SizedBox(width: 340, child: messages),
+        SizedBox(width: 340, child: inner(messages, first: mailboxes == null)),
         const VerticalDivider(width: 1),
-        Expanded(child: message),
+        Expanded(child: inner(message, last: true)),
       ],
     );
     // while the page leaves a screen that just got too narrow for it, it
