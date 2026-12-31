@@ -1,8 +1,8 @@
 name: fdr
 description: "Fully declarative routing for Flutter applications, as easy as `Widget.build`."
 version: 0.1.0
-homepage: "https://github.com/relentless-works/fdr"
-repository: "https://github.com/relentless-works/fdr"
+homepage: "https://github.com/tp/fdr"
+repository: "https://github.com/tp/fdr"
 
 environment:
   sdk: ">=3.14.0 <4.0.0"
