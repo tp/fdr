@@ -1,16 +1,22 @@
+// The bottom sheet of the deprecated package:flutter/material.dart is tested too.
+// ignore_for_file: deprecated_member_use
+
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoPage, CupertinoSheetRoute;
 import 'package:fdr/fdr.dart';
+import 'package:flutter/material.dart' as legacy;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-// Flutter's back gestures and its bottom sheet call Navigator.pop themselves
-// once they have moved the route out. The pop of a page without onPop threw
-// into those handlers: the swipe never ended (the page parked off screen, the
-// Navigator took no input), and a dragged sheet stayed as an invisible route
-// over the app. The pop is refused without a throw there and the route comes
-// back (doc section 11). Only the route the gesture moves is treated so: a pop
-// of another page by the app meanwhile throws as always.
+// Flutter's back gestures, its Cupertino sheet and the bottom sheet of the
+// deprecated material library call Navigator.pop themselves once they have
+// moved the route out. The pop of a page without onPop threw into those
+// handlers: the swipe never ended (the page parked off screen, the Navigator
+// took no input), and a dragged sheet stayed as an invisible route over the
+// app. The pop is refused without a throw there and the route comes back (doc
+// section 11). Only the route the gesture moves is treated so: a pop of another
+// page by the app meanwhile throws as always. material_ui's bottom sheet asks
+// with maybePop before it closes.
 
 class Probe extends StatefulWidget {
   const Probe(this.label, {super.key});
@@ -35,6 +41,20 @@ class SheetPage extends Page<Object?> {
         isScrollControlled: false,
         builder: (context) =>
             (ModalRoute.settingsOf(context)! as SheetPage).child,
+      );
+}
+
+class LegacySheetPage extends Page<Object?> {
+  const LegacySheetPage({super.key, super.canPop, required this.child});
+  final Widget child;
+
+  @override
+  Route<Object?> createRoute(BuildContext context) =>
+      legacy.ModalBottomSheetRoute<Object?>(
+        settings: this,
+        isScrollControlled: false,
+        builder: (context) =>
+            (ModalRoute.settingsOf(context)! as LegacySheetPage).child,
       );
 }
 
@@ -109,6 +129,10 @@ Future<void> show(
   await tester.pumpWidget(
     MaterialApp(
       theme: ThemeData(platform: platform),
+      // for the bottom sheet of the deprecated library
+      localizationsDelegates: const [
+        legacy.DefaultMaterialLocalizations.delegate,
+      ],
       home: DeclarativeNavigator(navigator: Nav(top)),
     ),
   );
@@ -358,6 +382,44 @@ void main() {
       onPop: onPop,
       builder: (key, canPop, child) =>
           SheetPage(key: key, canPop: canPop, child: child),
+      child: const SizedBox(height: 300, child: Probe('sheet')),
+    );
+
+    testWidgets('without onPop that is dragged down comes back', (
+      tester,
+    ) async {
+      await show(tester, (_) => sheet(null));
+      final state = probe(tester);
+      final route = routeOf(tester, 'sheet');
+      await tester.drag(find.text('sheet'), const Offset(0, 280));
+      await expectStays(tester, 'sheet', state, route);
+      expect(tester.takeException(), isNull);
+
+      // the barrier still asks first, so it stays silent
+      await tester.tapAt(const Offset(400, 50));
+      await tester.pumpAndSettle();
+      expect(find.text('sheet').hitTestable(), findsOneWidget);
+      expect(taps, 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('with onPop that is dragged down runs it once', (tester) async {
+      await show(tester, sheet);
+      await tester.drag(find.text('sheet'), const Offset(0, 280));
+      await tester.pumpAndSettle();
+      expect(NavState.latest.pops, 1);
+      expect(find.text('sheet'), findsNothing);
+      await tester.tap(find.text('home'));
+      expect(taps, 1);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('a bottom sheet page of the deprecated library', () {
+    NavEntry<Never> sheet(VoidCallback? onPop) => CustomPage(
+      onPop: onPop,
+      builder: (key, canPop, child) =>
+          LegacySheetPage(key: key, canPop: canPop, child: child),
       child: const SizedBox(height: 300, child: Probe('sheet')),
     );
 

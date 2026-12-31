@@ -284,7 +284,9 @@ class _PageNavigatorState extends NavigatorState {
         controller.status != AnimationStatus.reverse) {
       return false;
     }
-    // a bottom sheet that was dragged down: it should not be draggable
+    // a route that started to close before it popped, like the bottom sheet of
+    // the deprecated package:flutter/material.dart that was dragged down: it
+    // should not be draggable. material_ui's asks with maybePop first
     controller.forward();
     _reportClosing(page);
     return true;
