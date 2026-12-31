@@ -1,4 +1,5 @@
 import 'package:fdr/fdr.dart';
+import 'package:fdr/src/routing/fdr_router.dart' show FdrRouterInternals;
 import 'package:fdr_example/url_routing/shop.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

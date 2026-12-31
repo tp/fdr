@@ -77,7 +77,7 @@ void main() {
     final keys = navigator.pages.map((page) => page.key).toList();
     expect(keys.toSet(), hasLength(3), reason: 'page keys $keys');
 
-    router.delegate.navigatorKey.currentState!.pop();
+    router.navigatorKey.currentState!.pop();
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(pops, ['top']);

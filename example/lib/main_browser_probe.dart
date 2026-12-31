@@ -93,7 +93,7 @@ Future<void> _beforeReload() async {
   );
   await _step(
     'system back inside the tab',
-    _router.delegate.popRoute,
+    _router.config.routerDelegate.popRoute,
     url: '/orders/42',
     entries: 4,
   );
