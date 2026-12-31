@@ -1,4 +1,4 @@
-## 0.1.0-dev.1
+## 0.1.0
 
 * **Breaking**: a navigator's `build()` returns entries, `Iterable<NavEntry<R>>` (a list literal or a `sync*` body): `NavPage`, `DialogPage`, `CustomPage`, `NestedNavigator`, `TabsPage` and child navigators. Their `onPop:` replaces `.poppable(onPop:)`, `NavPage` replaces `.page()`, and `DialogPage` or `CustomPage` replace `.popup()`. Removed: `DeclarativeNavigatable`, `DeclarativeNavigatablePage`, `PageBuilder`, `Poppable`, `PopOverwriteNavigatable`, `DisposableNavigatable`, `FDRPage` and the `DeclarativeNavigatableFromWidget` extension
 * **Breaking**: `StatefulNavigator<R>`, `StatefulNavigatorState<N, R>` and `StatelessNavigator<R>` take a route type (`Never` for navigators without URLs) and an optional `key`. `StatefulNavigatorState.navigator` is read-only; `pages`, `updatePages()` and `isForNavigator()` are removed. `DeclarativeNavigator.navigator` is a `NavEntry`, and `DeclarativeNavigator.hotReload` is removed
