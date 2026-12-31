@@ -88,16 +88,17 @@ sealed class ShopRoute extends NavRoute {
 
   @override
   Url toUrl() => switch (this) {
-    OrdersTab(:final route) => const Url(['orders']) + route.toUrl(),
-    SettingsTab(:final route) => const Url(['settings']) + route.toUrl(),
+    OrdersTab(:final child) => const Url(['orders']) + child.toUrl(),
+    SettingsTab(:final child) => const Url(['settings']) + child.toUrl(),
   };
 }
 
-final class const OrdersTab([final OrdersRoute route = const OrderList()])
-    extends ShopRoute;
+final class const OrdersTab([
+  @override final OrdersRoute child = const OrderList(),
+]) extends ShopRoute;
 
 final class const SettingsTab([
-  final SettingsRoute route = const SettingsHome(),
+  @override final SettingsRoute child = const SettingsHome(),
 ]) extends ShopRoute;
 
 enum Sort { date, name }
@@ -132,7 +133,7 @@ sealed class OrdersRoute extends NavRoute {
         if (filter.status case final status?) 'status': [status],
       },
     ),
-    OrderAt(:final id, :final route) => Url([id]) + route.toUrl(),
+    OrderAt(:final id, :final child) => Url([id]) + child.toUrl(),
   };
 }
 
@@ -141,7 +142,7 @@ final class const OrderList([final OrderFilter filter = const OrderFilter()])
 
 final class const OrderAt(
   final int id, [
-  final OrderRoute route = const OrderOverview(),
+  @override final OrderRoute child = const OrderOverview(),
 ]) extends OrdersRoute;
 
 sealed class OrderRoute extends NavRoute {
@@ -159,7 +160,7 @@ sealed class OrderRoute extends NavRoute {
   @override
   Url toUrl() => switch (this) {
     OrderOverview() => const Url([]),
-    ItemAt(:final item, :final route) => Url(['items', item]) + route.toUrl(),
+    ItemAt(:final item, :final child) => Url(['items', item]) + child.toUrl(),
   };
 }
 
@@ -167,7 +168,7 @@ final class const OrderOverview() extends OrderRoute;
 
 final class const ItemAt(
   final int item, [
-  final ItemRoute route = const ItemOverview(),
+  @override final ItemRoute child = const ItemOverview(),
 ]) extends OrderRoute;
 
 sealed class ItemRoute extends NavRoute {
@@ -232,20 +233,12 @@ class ShopNavigator extends StatefulNavigator<ShopRoute> {
 class _ShopNavigatorState
     extends StatefulNavigatorState<ShopNavigator, ShopRoute> {
   int tab = 0;
-  OrdersRoute? orders;
-  SettingsRoute? settings;
 
   @override
-  void applyRoute(ShopRoute route) {
-    switch (route) {
-      case OrdersTab(:final route):
-        tab = 0;
-        orders = route;
-      case SettingsTab(:final route):
-        tab = 1;
-        settings = route;
-    }
-  }
+  void applyRoute(ShopRoute route) => tab = switch (route) {
+    OrdersTab() => 0,
+    SettingsTab() => 1,
+  };
 
   void _select(int next) {
     if (next != tab) setState(() => tab = next, history: HistoryAction.push);
@@ -259,13 +252,11 @@ class _ShopNavigatorState
         tabs: [
           NestedNavigator(
             at: OrdersTab.new,
-            route: orders,
             child: OrdersNavigator(api: navigator.api),
           ),
-          NestedNavigator(
+          const NestedNavigator(
             at: SettingsTab.new,
-            route: settings,
-            child: const SettingsNavigator(),
+            child: SettingsNavigator(),
           ),
         ],
         builder: (context, tabs) => Scaffold(
@@ -303,7 +294,6 @@ class _OrdersNavigatorState
     extends StatefulNavigatorState<OrdersNavigator, OrdersRoute> {
   OrderFilter filter = const OrderFilter();
   int? selected;
-  OrderRoute? orderRoute;
 
   // not part of the URL, but kept in the browser history entry
   double scroll = 0;
@@ -314,10 +304,8 @@ class _OrdersNavigatorState
       case OrderList(:final filter):
         this.filter = filter;
         selected = null;
-        orderRoute = null;
-      case OrderAt(:final id, :final route):
+      case OrderAt(:final id):
         selected = id;
-        orderRoute = route;
     }
   }
 
@@ -353,12 +341,8 @@ class _OrdersNavigatorState
       ),
       if (selected case final id?)
         NestedNavigator(
-          at: (route) => OrderAt(id, route),
-          route: orderRoute,
-          onPop: () => setState(() {
-            selected = null;
-            orderRoute = null;
-          }),
+          at: (child) => OrderAt(id, child),
+          onPop: () => setState(() => selected = null),
           child: FutureNavigator(
             key: ValueKey(id),
             load: () => api.order(id),
@@ -390,22 +374,15 @@ class OrderNavigator extends StatefulNavigator<OrderRoute> {
 class _OrderNavigatorState
     extends StatefulNavigatorState<OrderNavigator, OrderRoute> {
   int? item;
-  ItemRoute? itemRoute;
 
   // in memory only: neither in the URL nor in the history entry
   Object? cancelError;
 
   @override
-  void applyRoute(OrderRoute route) {
-    switch (route) {
-      case OrderOverview():
-        item = null;
-        itemRoute = null;
-      case ItemAt(:final item, :final route):
-        this.item = item;
-        itemRoute = route;
-    }
-  }
+  void applyRoute(OrderRoute route) => item = switch (route) {
+    OrderOverview() => null,
+    ItemAt(:final item) => item,
+  };
 
   Future<void> _cancel() async {
     try {
@@ -429,12 +406,8 @@ class _OrderNavigatorState
       ),
       if (item case final id?)
         NestedNavigator(
-          at: (route) => ItemAt(id, route),
-          route: itemRoute,
-          onPop: () => setState(() {
-            item = null;
-            itemRoute = null;
-          }),
+          at: (child) => ItemAt(id, child),
+          onPop: () => setState(() => item = null),
           child: FutureNavigator(
             key: ValueKey(id),
             load: () => navigator.api.item(order.id, id),

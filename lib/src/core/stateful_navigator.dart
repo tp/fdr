@@ -77,8 +77,8 @@ abstract class StatefulNavigatorState<N extends StatefulNavigator<R>, R>
   ///
   /// Called for deep links, address-bar edits, browser back/forward, links,
   /// [open] and state restoration, before the next build. Only this
-  /// navigator's own state is set here; for a child navigator, store the
-  /// child's part of the route and pass it as [NestedNavigator.route].
+  /// navigator's own state is set here: a child navigator receives its part
+  /// of the route from fdr, which finds it with [NestedNavigator.at].
   ///
   /// A navigator that receives routes overrides it without calling
   /// `super.applyRoute`: the base implementation only asserts that it was
@@ -90,6 +90,19 @@ abstract class StatefulNavigatorState<N extends StatefulNavigator<R>, R>
       'applyRoute, or its applyRoute calls super.applyRoute, which only '
       'reports a missing override and must not be called.',
     );
+  }
+
+  /// This navigator's part of the current URL: the route of its top page, or
+  /// the last route it received while none of its pages has a route, or null.
+  ///
+  /// A child navigator that is created starts at its part of this route. So a
+  /// URL whose destination cannot be shown yet needs no field to remember it:
+  /// a login page without a route, or with this one, leaves the URL where it
+  /// is, and the navigator built after the login goes there. It is dropped
+  /// when the URL is: by another incoming route, or by a page with a route.
+  R? get currentRoute {
+    final address = _pageMapper._address;
+    return address is R ? address : null;
   }
 
   /// Non-URL state to keep in the browser history entry and the restoration
@@ -206,6 +219,7 @@ abstract class StatefulNavigatorState<N extends StatefulNavigator<R>, R>
     // (setState, a deferred rebuild): an open() in it is queued, and a
     // setState of another navigator waits, as in a build run by a parent.
     _routing._run(() {
+      if (incomingRoute != null) _pageMapper._deliver(incomingRoute);
       final entries = build().toList();
       // removed by its own build, e.g. through the router's open()
       if (!_mounted) return;

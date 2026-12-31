@@ -1,3 +1,12 @@
+## 0.4.0
+
+* **Breaking**: a route that contains a child navigator's route declares it as `child`, a new getter of `NavRoute`: `@override final OrderRoute child`. With it fdr finds the child's part of an incoming route itself, by `NestedNavigator.at`, so the parent no longer stores it in `applyRoute`, passes it as `NestedNavigator.route` and clears it. To migrate, rename the field to `child` and delete the stored route, its clearing and `route:`. Call sites that keep them still compile. A route with a `child` member that is not a `NavRoute` has to rename it
+* **Breaking**: a child navigator that is created later starts at its part of the current URL, if the URL addresses it, instead of at its first page: behind a login, when a `FutureNavigator` reloads into another navigator, or under a new `key`. So a deep link behind a login needs no field that remembers it. Clearing a stored route no longer cancels a destination that the URL still shows; `open` another route for that
+* Add `currentRoute` on navigator states: the navigator's part of the current URL, also while none of its pages has a route
+* `FdrRouter.currentUrl` is the URL delivered or shown last while no page has a route, as in the address bar, instead of null
+* `NestedNavigator.route` is optional for every child, and says where a child starts that a plain `setState` creates
+* Debug checks: an `at` that does not give back the route it was given as `child`, and a `toUrl` that does not print its child
+
 ## 0.3.0
 
 * **Breaking**: `DialogPage()` is adaptive: on iOS and macOS, also in browsers there, it uses the Cupertino dialog route, with its lighter barrier and its transition. Use `AlertDialog.adaptive` as its child, or `DialogPage.material` for a plain `AlertDialog`, which keeps the route of 0.2.0; `DialogPage.cupertino` goes with a `CupertinoAlertDialog`. `onPop`, barrier taps, Escape and the safe area work as before. An app on the deprecated `package:flutter/material.dart` that sets a platform in its theme needs a named constructor, as fdr does not see that theme

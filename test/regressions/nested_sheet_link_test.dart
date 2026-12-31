@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 final class HomeAt extends NavRoute {
   const HomeAt(this.child, {this.tab = 0});
+  @override
   final CR child;
   final int tab;
   static HomeAt fromUrl(Url url) => switch (url.segments) {

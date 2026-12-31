@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 // root owns ?f=, the child the path
 final class HomeAt extends NavRoute {
   const HomeAt(this.child, {this.f});
+  @override
   final CR child;
   final String? f;
 

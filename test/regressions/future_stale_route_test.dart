@@ -110,8 +110,9 @@ void main() {
     await reloaded;
     await tester.pumpAndSettle();
 
-    // the user was at 'detail'; the long-consumed 'more' must not come back
+    // the new child starts where the user is: at 'detail', not at the
+    // long-consumed 'more'
     expect(find.text('alt got more'), findsNothing);
-    expect(find.text('alt got nothing'), findsOneWidget);
+    expect(find.text('alt got detail'), findsOneWidget);
   });
 }
