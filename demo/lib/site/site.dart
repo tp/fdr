@@ -9,6 +9,7 @@ import '../device.dart';
 import 'browser_tab.dart';
 import 'code_panel.dart';
 import 'device_frame.dart';
+import 'hinge_control.dart';
 import 'route_text.dart';
 import 'url_bar.dart';
 
@@ -165,7 +166,9 @@ class _PageState extends State<_Page> {
                     ),
                     // little room on a phone: the device needs it more
                     if (MediaQuery.sizeOf(context).width >= 600)
-                      _Details(demo: demo, url: url),
+                      _Details(demo: demo, url: url)
+                    else if (demo.device == Device.duo)
+                      Center(child: HingeControl(hinge: demo.hinge)),
                     Expanded(
                       child: _WithCode(
                         open: _showCode,
@@ -271,13 +274,14 @@ class _Header extends StatelessWidget {
   static IconData _icon(Device device) => switch (device) {
     Device.iphone => Icons.phone_iphone,
     Device.android => Icons.phone_android,
+    Device.duo => Icons.devices_fold,
     Device.ipad => Icons.tablet_mac,
     Device.mac => Icons.laptop_mac,
   };
 
   @override
   Widget build(BuildContext context) {
-    final labels = MediaQuery.sizeOf(context).width >= 760;
+    final labels = MediaQuery.sizeOf(context).width >= 820;
     return Wrap(
       alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -316,6 +320,13 @@ class _Header extends StatelessWidget {
         ),
         SegmentedButton<Device>(
           showSelectedIcon: false,
+          style: labels
+              ? null
+              : const ButtonStyle(
+                  padding: WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                ),
           segments: [
             for (final device in Device.values)
               ButtonSegment(
@@ -372,6 +383,7 @@ class _Details extends StatelessWidget {
             icon: const Icon(Icons.screen_rotation, size: 16),
             label: const Text('Rotate'),
           ),
+        if (demo.device == Device.duo) HingeControl(hinge: demo.hinge),
         if (demo.device == Device.mac)
           SizedBox(
             width: 220,

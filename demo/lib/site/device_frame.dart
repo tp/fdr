@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../adaptive.dart';
 import '../demo_state.dart';
 import '../device.dart';
+import 'fold.dart';
 
 /// Draws a simple device around [child] and gives it the device's screen
 /// size, safe area, theme and scrolling. Scaled down where it does not fit.
@@ -25,6 +26,8 @@ class DeviceFrame extends StatelessWidget {
 
   static const _macTitleBar = 34.0;
   static const _bezelColor = Color(0xFF1B1C1F);
+  static const _titanium = Color(0xFFA3A6AD);
+  static final _flat = ValueNotifier<double>(1);
 
   @override
   Widget build(BuildContext context) {
@@ -33,17 +36,25 @@ class DeviceFrame extends StatelessWidget {
     final (bezel, radius) = switch (device) {
       Device.iphone => (11.0, 54.0),
       Device.android => (9.0, 38.0),
+      // closed and open, the Duo is 700 high
+      Device.duo => (demo.isClosed ? 11.0 : 15.5, 42.0),
       Device.ipad => (22.0, 20.0),
       Device.mac => (0.5, 11.0),
     };
     final mac = device == Device.mac;
+    final duo = device == Device.duo;
+    final closed = duo && demo.isClosed;
+    // the closed Duo has its hinge on the left
+    final left = closed ? 23.0 : bezel;
+    BorderRadius corners(double radius) => BorderRadius.horizontal(
+      left: Radius.circular(closed ? 14 : radius),
+      right: Radius.circular(radius),
+    );
     return FittedBox(
       fit: BoxFit.scaleDown,
-      child: Container(
-        padding: EdgeInsets.all(bezel),
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          color: mac ? Colors.black26 : _bezelColor,
-          borderRadius: BorderRadius.circular(radius + bezel),
+          borderRadius: corners(radius + bezel),
           boxShadow: const [
             BoxShadow(
               color: Colors.black26,
@@ -52,25 +63,47 @@ class DeviceFrame extends StatelessWidget {
             ),
           ],
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(radius),
-          child: SizedBox.fromSize(
-            size: screen,
-            child: _Themes(
-              data: deviceTheme(device.platform, dark: demo.dark),
-              child: Column(
-                children: [
-                  if (mac)
-                    _MacTitleBar(height: _macTitleBar, title: demo.app.title),
-                  Expanded(
-                    key: const ValueKey('screen'),
-                    child: _Screen(
-                      demo: demo,
-                      onSystemBack: onSystemBack,
-                      child: child,
-                    ),
+        child: Fold(
+          // a device that does not fold is always flat
+          hinge: duo ? demo.hinge : _flat,
+          outerScreen: RRect.fromRectAndCorners(
+            const Offset(23, 11) & Device.outerScreen,
+            topLeft: const Radius.circular(14),
+            bottomLeft: const Radius.circular(14),
+            topRight: const Radius.circular(42),
+            bottomRight: const Radius.circular(42),
+          ),
+          child: Container(
+            padding: EdgeInsets.all(bezel).copyWith(left: left),
+            decoration: BoxDecoration(
+              color: mac ? Colors.black26 : _bezelColor,
+              borderRadius: corners(radius + bezel),
+              border: duo ? Border.all(color: _titanium, width: 2.5) : null,
+            ),
+            child: ClipRRect(
+              borderRadius: corners(radius),
+              child: SizedBox.fromSize(
+                size: screen,
+                child: _Themes(
+                  data: deviceTheme(device.platform, dark: demo.dark),
+                  child: Column(
+                    children: [
+                      if (mac)
+                        _MacTitleBar(
+                          height: _macTitleBar,
+                          title: demo.app.title,
+                        ),
+                      Expanded(
+                        key: const ValueKey('screen'),
+                        child: _Screen(
+                          demo: demo,
+                          onSystemBack: onSystemBack,
+                          child: child,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -132,7 +165,9 @@ class _Screen extends StatelessWidget {
                 container: true,
                 child: child,
               ),
-              if (device != Device.mac)
+              if (device == Device.duo)
+                _DuoOverlay(closed: demo.isClosed)
+              else if (device != Device.mac)
                 _SystemOverlay(device: device, onBack: onSystemBack),
             ],
           ),
@@ -214,6 +249,76 @@ class _SystemOverlay extends StatelessWidget {
                     ),
                   ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The iPhone Duo has its status bar in a column at the side of the camera.
+class _DuoOverlay extends StatelessWidget {
+  const _DuoOverlay({required this.closed});
+  final bool closed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurface;
+    return IgnorePointer(
+      child: Stack(
+        children: [
+          Positioned(
+            top: 30,
+            right: 0,
+            width: Device.duo.safeArea.right,
+            child: Column(
+              spacing: 9,
+              children: [
+                Text(
+                  '9:41',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                // the camera of the inner screen is below the display
+                if (closed)
+                  Container(
+                    width: 34,
+                    height: 100,
+                    margin: const EdgeInsets.symmetric(vertical: 6),
+                    decoration: const ShapeDecoration(
+                      color: Colors.black,
+                      shape: StadiumBorder(),
+                    ),
+                  ),
+                _SignalBars(color: color),
+                Icon(CupertinoIcons.wifi, size: 17, color: color),
+                Icon(CupertinoIcons.battery_100, size: 24, color: color),
+              ],
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              width: closed ? 134 : 220,
+              height: 5,
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: ShapeDecoration(
+                color: color,
+                shape: const StadiumBorder(),
+              ),
+            ),
+          ),
+          // the outer screen turns on when the device is closed
+          if (closed)
+            TweenAnimationBuilder(
+              tween: Tween(begin: 1.0, end: 0.0),
+              duration: const Duration(milliseconds: 350),
+              builder: (context, dark, _) => ColoredBox(
+                color: Color.fromRGBO(6, 7, 9, dark),
+                child: const SizedBox.expand(),
+              ),
+            ),
         ],
       ),
     );
