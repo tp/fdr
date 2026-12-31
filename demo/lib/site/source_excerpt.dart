@@ -1,5 +1,6 @@
 /// A part of a class body in a source file: the member that starts with
-/// [from], or everything from there to the member that starts with [to].
+/// [from], everything from there to the member that starts with [to], or
+/// only the [entry] inside the member.
 ///
 /// Nothing is copied or marked in the source: a member ends where its
 /// brackets close. A cut that no longer matches throws, and a test makes
@@ -8,15 +9,19 @@ class const Cut({
   required final String inClass,
   required final String from,
   final String? to,
+  final LiveEntry? entry,
   final List<LiveEntry> live = const [],
+
+  /// Where the class is, unless it is in the file of the view.
+  final String? file,
 });
 
-/// A list entry inside a [Cut] that is highlighted while it is [open]: the
-/// first one that starts with [start] and contains [containing].
+/// A list entry or argument inside a [Cut], highlighted while it is [open]:
+/// the first one that starts with [start] and contains [containing].
 class const LiveEntry(
   final String start, {
   final String containing = '',
-  required final bool open,
+  final bool open = false,
 });
 
 /// The lines of a cut, without the indentation they share, and the indexes
@@ -40,10 +45,12 @@ Excerpt cut(String source, Cut cut) {
   while (body[start - 1].startsWith('  ///')) {
     start--;
   }
-  final lines = [
-    for (final line in body.sublist(start, end + 1))
-      line.isEmpty ? line : line.substring(2),
-  ];
+  var lines = _dedent(body.sublist(start, end + 1), 2);
+  if (cut.entry case final entry?) {
+    final (first, last) = _entry(lines, entry);
+    final indent = lines[first].length - lines[first].trimLeft().length;
+    lines = _dedent(lines.sublist(first, last + 1), indent);
+  }
 
   final open = <int>{};
   for (final entry in cut.live) {
@@ -52,6 +59,10 @@ Excerpt cut(String source, Cut cut) {
   }
   return Excerpt(lines, open);
 }
+
+List<String> _dedent(List<String> lines, int indent) => [
+  for (final line in lines) line.isEmpty ? line : line.substring(indent),
+];
 
 (int, int) _entry(List<String> lines, LiveEntry entry) {
   for (final (first, line) in lines.indexed) {
