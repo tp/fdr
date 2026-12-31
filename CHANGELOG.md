@@ -1,4 +1,4 @@
-## Unreleased
+## 0.2.0
 
 * **Breaking**: `FdrRouter.delegate`, `parser` and `provider` are private. Their types were never exported; `config` still hands them to `MaterialApp.router`
 * Add `FdrRouter.navigatorKey`, the key of the root's Navigator, which was `delegate.navigatorKey`
