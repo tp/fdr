@@ -47,6 +47,7 @@ final class LoginRoute extends AppRoute {
 
 final class HomeAt extends AppRoute {
   const HomeAt(this.child);
+  @override
   final HomeRoute child;
 }
 
@@ -68,11 +69,13 @@ sealed class HomeRoute extends NavRoute {
 
 final class OrdersAt extends HomeRoute {
   const OrdersAt(this.child);
+  @override
   final OrdersRoute child;
 }
 
 final class SettingsAt extends HomeRoute {
   const SettingsAt(this.child);
+  @override
   final SettingsRoute child;
 }
 
@@ -147,7 +150,6 @@ class AppNavigatorState extends StatefulNavigatorState<AppNavigator, AppRoute> {
   static int applied = 0;
 
   late bool loggedIn;
-  HomeRoute? home;
   HomeRoute? pendingNext;
 
   @override
@@ -164,7 +166,6 @@ class AppNavigatorState extends StatefulNavigatorState<AppNavigator, AppRoute> {
         // a logged-in user opening /login stays where they are (URL replaced)
         if (!loggedIn) pendingNext = next;
       case HomeAt(:final child):
-        home = child;
         // the typed return target of the login page
         if (!loggedIn) pendingNext = child;
     }
@@ -192,7 +193,6 @@ class AppNavigatorState extends StatefulNavigatorState<AppNavigator, AppRoute> {
     else
       NestedNavigator(
         at: HomeAt.new,
-        route: home,
         child: HomeNavigator(onLogout: logout),
       ),
   ];
@@ -213,8 +213,6 @@ class HomeNavigatorState
   static int created = 0;
 
   HomeTab tab = HomeTab.orders;
-  OrdersRoute? orders;
-  SettingsRoute? settings;
 
   @override
   void initState() {
@@ -223,16 +221,10 @@ class HomeNavigatorState
   }
 
   @override
-  void applyRoute(HomeRoute route) {
-    switch (route) {
-      case OrdersAt(:final child):
-        tab = HomeTab.orders;
-        orders = child;
-      case SettingsAt(:final child):
-        tab = HomeTab.settings;
-        settings = child;
-    }
-  }
+  void applyRoute(HomeRoute route) => tab = switch (route) {
+    OrdersAt() => HomeTab.orders,
+    SettingsAt() => HomeTab.settings,
+  };
 
   void switchTab(HomeTab next) {
     if (next == tab) return;
@@ -247,7 +239,6 @@ class HomeNavigatorState
       tabs: [
         NestedNavigator(
           at: OrdersAt.new,
-          route: orders,
           child: OrdersNavigator(
             onSwitchTab: switchTab,
             onLogout: navigator.onLogout,
@@ -255,7 +246,6 @@ class HomeNavigatorState
         ),
         NestedNavigator(
           at: SettingsAt.new,
-          route: settings,
           child: SettingsNavigator(onSwitchTab: switchTab),
         ),
       ],

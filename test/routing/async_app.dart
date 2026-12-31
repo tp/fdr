@@ -79,6 +79,7 @@ final class OrderListRoute extends ShopRoute {
 final class OrderAt extends ShopRoute {
   const OrderAt(this.id, [this.child = const OrderOverview()]);
   final int id;
+  @override
   final OrderRoute child;
 }
 
@@ -108,6 +109,7 @@ final class OrderOverview extends OrderRoute {
 final class ItemAt extends OrderRoute {
   const ItemAt(this.item, [this.child = const ItemOverview()]);
   final int item;
+  @override
   final ItemRoute child;
 }
 
@@ -147,7 +149,6 @@ class ShopNavigator extends StatefulNavigator<ShopRoute> {
 class ShopNavigatorState
     extends StatefulNavigatorState<ShopNavigator, ShopRoute> {
   int? selected;
-  OrderRoute? orderRoute;
   Order? preloaded;
 
   @override
@@ -155,10 +156,8 @@ class ShopNavigatorState
     switch (route) {
       case OrderListRoute():
         selected = null;
-        orderRoute = null;
-      case OrderAt(:final id, :final child):
+      case OrderAt(:final id):
         selected = id;
-        orderRoute = child;
     }
     if (preloaded?.id != selected) preloaded = null;
   }
@@ -177,12 +176,8 @@ class ShopNavigatorState
     ),
     if (selected case final id?)
       NestedNavigator(
-        at: (route) => OrderAt(id, route),
-        route: orderRoute,
-        onPop: () => setState(() {
-          selected = null;
-          orderRoute = null;
-        }),
+        at: (child) => OrderAt(id, child),
+        onPop: () => setState(() => selected = null),
         child: FutureNavigator<Order, OrderRoute>(
           key: ValueKey(id),
           load: () => api.order(id),
@@ -211,7 +206,6 @@ class OrderNavigatorState
   static int created = 0;
   static OrderNavigatorState? latest;
   int? selectedItem;
-  ItemRoute? itemRoute;
 
   @override
   void initState() {
@@ -225,10 +219,8 @@ class OrderNavigatorState
     switch (route) {
       case OrderOverview():
         selectedItem = null;
-        itemRoute = null;
-      case ItemAt(:final item, :final child):
+      case ItemAt(:final item):
         selectedItem = item;
-        itemRoute = child;
     }
   }
 
@@ -246,12 +238,8 @@ class OrderNavigatorState
       ),
       if (selectedItem case final item?)
         NestedNavigator(
-          at: (route) => ItemAt(item, route),
-          route: itemRoute,
-          onPop: () => setState(() {
-            selectedItem = null;
-            itemRoute = null;
-          }),
+          at: (child) => ItemAt(item, child),
+          onPop: () => setState(() => selectedItem = null),
           child: FutureNavigator<Item, ItemRoute>(
             key: ValueKey(item),
             load: () => api.item(order.id, item),
