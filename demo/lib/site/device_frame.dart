@@ -125,7 +125,13 @@ class _Screen extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              KeyedSubtree(key: const ValueKey('app'), child: child),
+              // A page hides what is painted before it from screen readers.
+              // As a container that ends here, and not at the site's controls.
+              Semantics(
+                key: const ValueKey('app'),
+                container: true,
+                child: child,
+              ),
               if (device != Device.mac)
                 _SystemOverlay(device: device, onBack: onSystemBack),
             ],
