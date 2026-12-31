@@ -1,11 +1,13 @@
 import 'package:fdr/fdr.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../demo_router.dart';
 import '../demo_state.dart';
 import '../device.dart';
 import 'browser_tab.dart';
+import 'code_panel.dart';
 import 'device_frame.dart';
 import 'route_text.dart';
 import 'url_bar.dart';
@@ -77,6 +79,27 @@ class _Page extends StatefulWidget {
 }
 
 class _PageState extends State<_Page> {
+  // how this visitor looks at the page: neither in the URL nor in the history
+  bool _showCode = false;
+
+  void _toggleCode() => setState(() => _showCode = !_showCode);
+
+  /// Escape closes the code, unless there is something to dismiss where the
+  /// focus is, such as a dialog on the device.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (!_showCode ||
+        event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape) {
+      return KeyEventResult.ignored;
+    }
+    const dismiss = DismissIntent();
+    final focused = FocusManager.instance.primaryFocus!.context!;
+    final action = Actions.maybeFind<DismissIntent>(focused, intent: dismiss);
+    if (action?.isEnabled(dismiss) ?? false) return KeyEventResult.ignored;
+    _toggleCode();
+    return KeyEventResult.handled;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -110,36 +133,58 @@ class _PageState extends State<_Page> {
       child: ScaffoldMessenger(
         child: Scaffold(
           backgroundColor: const Color(0xFFEEF1F6),
-          body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                spacing: 12,
-                // as wide as the page, whatever the device
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Header(demo: demo, tab: widget.tab),
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 720),
-                      child: UrlBar(
-                        url: url,
-                        device: demo.device,
-                        tab: widget.tab,
+          // Also the first node that can have the focus: Flutter gives it to
+          // that one when the browser enters the page, and a button there
+          // would be highlighted for no reason.
+          body: Focus(
+            onKeyEvent: _onKey,
+            includeSemantics: false,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  spacing: 12,
+                  // as wide as the page, whatever the device
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Header(
+                      demo: demo,
+                      tab: widget.tab,
+                      showCode: _showCode,
+                      onToggleCode: _toggleCode,
+                    ),
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 720),
+                        child: UrlBar(
+                          url: url,
+                          device: demo.device,
+                          tab: widget.tab,
+                        ),
                       ),
                     ),
-                  ),
-                  // little room on a phone: the device needs it more
-                  if (MediaQuery.sizeOf(context).width >= 600)
-                    _Details(demo: demo, url: url),
-                  Expanded(
-                    child: DeviceFrame(
-                      demo: demo,
-                      onSystemBack: widget.onSystemBack,
-                      child: widget.app,
+                    // little room on a phone: the device needs it more
+                    if (MediaQuery.sizeOf(context).width >= 600)
+                      _Details(demo: demo, url: url),
+                    Expanded(
+                      child: _WithCode(
+                        open: _showCode,
+                        device: DeviceFrame(
+                          demo: demo,
+                          onSystemBack: widget.onSystemBack,
+                          child: widget.app,
+                        ),
+                        code: (covers) => CodePanel(
+                          demo: demo,
+                          navigator: widget.router.navigatorKey,
+                          tab: widget.tab,
+                          covers: covers,
+                          onClose: _toggleCode,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -149,12 +194,79 @@ class _PageState extends State<_Page> {
   }
 }
 
+/// The device, and the code beside it or, without room for both, over it. The
+/// device keeps its place in the tree, so the app does not notice.
+class _WithCode extends StatelessWidget {
+  const _WithCode({
+    required this.open,
+    required this.device,
+    required this.code,
+  });
+  final bool open;
+  final Widget device;
+  final Widget Function(bool covers) code;
+
+  // the longest line of the excerpts fits
+  static const _codeWidth = 560.0;
+  static const _gap = 20.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final beside = constraints.maxWidth >= 1000;
+      final width = beside ? _codeWidth : constraints.maxWidth;
+      final covered = open && !beside;
+      return TweenAnimationBuilder(
+        tween: Tween(end: open ? 1.0 : 0.0),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 280),
+        curve: Curves.easeInOutCubic,
+        builder: (context, shown, device) => Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              right: beside ? (width + _gap) * shown : 0,
+              child: ExcludeFocus(
+                excluding: covered,
+                child: ExcludeSemantics(
+                  excluding: covered,
+                  child: Opacity(
+                    opacity: beside ? 1 : 1 - shown,
+                    child: device,
+                  ),
+                ),
+              ),
+            ),
+            if (shown > 0)
+              Positioned(
+                top: 0,
+                bottom: 0,
+                right: -(width + _gap) * (1 - shown),
+                width: width,
+                child: code(!beside),
+              ),
+          ],
+        ),
+        child: device,
+      );
+    },
+  );
+}
+
 /// What to look at: app and device. Both only change the [DemoState]; the
 /// navigators and the URL follow.
 class _Header extends StatelessWidget {
-  const _Header({required this.demo, required this.tab});
+  const _Header({
+    required this.demo,
+    required this.tab,
+    required this.showCode,
+    required this.onToggleCode,
+  });
   final DemoState demo;
   final BrowserTab tab;
+  final bool showCode;
+  final VoidCallback onToggleCode;
 
   static IconData _icon(Device device) => switch (device) {
     Device.iphone => Icons.phone_iphone,
@@ -192,6 +304,15 @@ class _Header extends StatelessWidget {
           ],
           selected: {demo.app},
           onSelectionChanged: (app) => demo.change(() => demo.app = app.single),
+        ),
+        FilterChip(
+          avatar: const Icon(Icons.code, size: 18),
+          label: const Text('Code'),
+          tooltip: showCode ? 'Hide the code' : 'Show the code of this app',
+          showCheckmark: false,
+          shape: const StadiumBorder(),
+          selected: showCode,
+          onSelected: (_) => onToggleCode(),
         ),
         SegmentedButton<Device>(
           showSelectedIcon: false,

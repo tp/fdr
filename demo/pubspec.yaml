@@ -27,8 +27,14 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  # Latin subsets, see fonts/README.md. All text uses one of these two, so
-  # the engine does not fetch Roboto from a font server.
+  # The code panel shows excerpts of the source that is compiled into the
+  # app, so what it shows is what runs.
+  assets:
+    - lib/mail/mail_navigator.dart
+    - lib/feed/feed_navigator.dart
+
+  # Latin subsets, see fonts/README.md. All text uses one of these, so the
+  # engine does not fetch Roboto from a font server.
   fonts:
     - family: Roboto
       fonts:
@@ -46,6 +52,9 @@ flutter:
           weight: 600
         - asset: fonts/Inter-700.ttf
           weight: 700
+    - family: JetBrainsMono
+      fonts:
+        - asset: fonts/JetBrainsMono-Regular.ttf
     # the names cupertino_ui's text styles ask for; Inter stands in for
     # Apple's system font, whose licence does not allow shipping it
     - family: CupertinoSystemText
