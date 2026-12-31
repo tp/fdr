@@ -12,7 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_ui: ^1.1.7
-  material_ui: ^1.11.1
+  material_ui: ^1.13.0
   url_launcher_platform_interface: ^2.3.0
   url_launcher_web: ^2.4.2
   web: ^1.1.0
