@@ -196,7 +196,7 @@ class _TabNavigatorState extends State<_TabNavigator> {
                     ],
                     current: _keyed,
                     onDidRemovePage: (page) =>
-                        applyPopContract(page, _keyed, _showAgain),
+                        applyPopContract(page, _keyed, _showAgain, context),
                   ),
                 );
               },
