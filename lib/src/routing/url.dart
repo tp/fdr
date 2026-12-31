@@ -22,6 +22,21 @@ abstract class NavRoute {
 
   /// This level's part of the URL, including the parts of contained routes.
   Url toUrl();
+
+  /// The route of the child navigator this route contains, if any. A route
+  /// that contains one declares it as its field:
+  ///
+  /// ```dart
+  /// final class const OrderAt(
+  ///   final int id, [
+  ///   @override final OrderRoute child = const OrderOverview(),
+  /// ]) extends OrdersRoute;
+  /// ```
+  ///
+  /// The constructor puts a child route into this one, and [child] takes it
+  /// out again. So fdr hands an incoming route on to the child navigator
+  /// without help from the parent, and can check `NestedNavigator.at`.
+  NavRoute? get child => null;
 }
 
 /// Thrown by a `fromUrl` that does not know the rest of the URL it was given:

@@ -7,8 +7,8 @@ part of 'core.dart';
 ///    route type of the owning navigator; child pages are lifted through
 ///    [NestedNavigator.at]. [route] is the route of the top-most routed page.
 /// 2. URL -> state: an [updatePages] call with `incomingRoute` hands each
-///    child navigator its [NestedNavigator.route] if that addresses it,
-///    before the child's build.
+///    child navigator its part of it, before the child's build; one created
+///    later gets its part of [_address].
 /// 3. non-URL state: [historyState] aggregates the states' `historyState`
 ///    into a JSON tree keyed by index and navigator type.
 final class _PageMapper {
@@ -41,6 +41,40 @@ final class _PageMapper {
   /// Route of the top-most routed page, in the owning navigator's route type.
   Object? route;
 
+  /// This navigator's part of the current URL: [route], or, while no page
+  /// has one, the last route delivered. Where a child navigator created
+  /// from now on starts, if it is addressed.
+  Object? _address;
+
+  /// Whether a page stands for [_address]. A child navigator of the same
+  /// route type, which any route addresses, takes only an unclaimed one.
+  bool _claimed = false;
+
+  // The delivered route until it reached a page or child navigator, at most
+  // until the next report, when the URL becomes that of the pages: a store
+  // that handles applyRoute asynchronously (a bloc's event) builds the child
+  // for it an update later. Without a router there is no URL to wait for.
+  Object? _held;
+  int _heldSince = 0;
+
+  void _deliver(Object incoming) {
+    _address = incoming;
+    _claimed = false;
+    if (_owner._routing.hrefOf == null) return;
+    _held = incoming;
+    _heldSince = _owner._routing._reports;
+  }
+
+  /// For the mappers of new tabs, which are at the owner's address.
+  void _deliverAddressOf(_PageMapper other) {
+    _address = other._address;
+    _claimed = other._claimed;
+    _held = other._held;
+    _heldSince = other._heldSince;
+  }
+
+  Object? get _waiting => _heldSince == _owner._routing._reports ? _held : null;
+
   ValueListenable<List<FlatPage>> get pages => _pages;
 
   String? routeKey(Object route) => _owner._routeKeyOf(route);
@@ -57,6 +91,7 @@ final class _PageMapper {
     final previous = _entries;
     _entries = entries;
     _incomingRoute = incomingRoute;
+    if (incomingRoute != null) _deliver(incomingRoute);
     try {
       _rebuildPages(reconcile: true);
     } on Object {
@@ -149,7 +184,50 @@ final class _PageMapper {
     }
 
     route = _topRoute(pages);
+    if (route case final route?) {
+      _address = route;
+      _claimed = true;
+      if (_sameRoute(route, _held)) _held = null;
+    }
     _pages.value = pages;
+  }
+
+  /// The part of [address] for [entry]. If several child navigators are at
+  /// its path, only one that also has the parent's query is addressed.
+  Object? _partFor(NestedNavigator<Object?, Object?> entry, Object? address) {
+    if (address == null) return null;
+    final found = entry._partOf(address);
+    if (found == null || found.exact) return found?.part;
+    final taken = _entries.any(
+      (other) =>
+          other is NestedNavigator<Object?, Object?> &&
+          !identical(other, entry) &&
+          (other._partOf(address)?.exact ?? false),
+    );
+    return taken ? null : found.part;
+  }
+
+  /// Where a child navigator starts that is created by this pass and that
+  /// the incoming route, if any, did not address.
+  Object? _startOf(NavEntry<Object?> entry) {
+    if (_incomingRoute != null) return null;
+    final sameType = switch (entry) {
+      NestedNavigator<Object?, Object?>() => entry._hasParentsType,
+      _ => true,
+    };
+    // the loaded child takes the place of its loading page
+    final address = sameType && _claimed && _owner is! KeepsFirstPage
+        ? null
+        : _address;
+    for (final from in [_waiting, address].nonNulls) {
+      final part = switch (entry) {
+        NestedNavigator<Object?, Object?>() => _partFor(entry, from),
+        StatefulNavigator<Object?>() => entry._takes(from) ? from : null,
+        _ => null,
+      };
+      if (part != null) return part;
+    }
+    return null;
   }
 
   static const _firstPage = 'first page';
@@ -214,7 +292,7 @@ final class _PageMapper {
             incoming: incoming != null && entry._takes(incoming)
                 ? incoming
                 : null,
-            initial: null,
+            initial: () => _startOf(entry),
             reused: reused,
             reconcile: reconcile,
           );
@@ -232,16 +310,20 @@ final class _PageMapper {
             );
           }
           final route = entry.route;
-          final addressed =
-              incoming != null &&
-              route != null &&
-              _sameRoute(entry._lift(route), incoming);
+          // [route] for routes that do not declare their child
+          final part =
+              _partFor(entry, incoming) ??
+              (incoming != null &&
+                      route != null &&
+                      _sameRoute(entry._lift(route), incoming)
+                  ? route
+                  : null);
           final state = _childState(
             index,
             entry.child,
             lift: entry._lift,
-            incoming: addressed ? route : null,
-            initial: route,
+            incoming: part,
+            initial: () => _startOf(entry) ?? route,
             reused: reused,
             reconcile: reconcile,
           );
@@ -250,7 +332,7 @@ final class _PageMapper {
             for (final page in state._pageMapper.pages.value)
               page.route == null
                   ? page
-                  : page.withRoute(entry._lift(page.route)),
+                  : page.withRoute(_lifted(entry, page.route)),
           ];
           final onPop = entry.onPop;
           if (onPop != null && childPages.isNotEmpty) {
@@ -272,7 +354,7 @@ final class _PageMapper {
             if (reconcile) host.update(entry, incoming);
           } else {
             assert(reconcile, 'new tabs while only re-flattening');
-            host = _TabsHost(_owner, _onChildPagesChanged);
+            host = _TabsHost(_owner, _onChildPagesChanged, this);
             // from here on the failed pass disposes it
             tabs[index] = host;
             final pending = _pendingHistory.remove('$index');
@@ -282,6 +364,15 @@ final class _PageMapper {
           pages.add(host.page());
       }
     }
+  }
+
+  static Object? _lifted(
+    NestedNavigator<Object?, Object?> entry,
+    Object? route,
+  ) {
+    final lifted = entry._lift(route);
+    assert(entry._debugCheckAt(route, lifted));
+    return lifted;
   }
 
   FlatPage _navPage(NavPage<Object?> entry) {
@@ -358,7 +449,7 @@ final class _PageMapper {
     StatefulNavigator<Object?> navigator, {
     required Object? Function(Object? route)? lift,
     required Object? incoming,
-    required Object? initial,
+    required Object? Function() initial,
     required Set<Object> reused,
     required bool reconcile,
   }) {
@@ -374,6 +465,7 @@ final class _PageMapper {
       // taken over, so it does not get disposed after the pass
       reused.add(existing);
       if (reconcile) {
+        if (incoming != null) _held = null;
         existing._pageMapper.pages.removeListener(_onChildPagesChanged);
         try {
           final oldNavigator = existing._navigator;
@@ -407,8 +499,11 @@ final class _PageMapper {
       state
         .._configuring = true
         ..initState();
-      final first = incoming ?? initial;
-      if (first != null) state.applyRoute(first);
+      final first = incoming ?? initial();
+      if (first != null) {
+        _held = null;
+        state.applyRoute(first);
+      }
       // restored before it existed: it builds with that state from the start
       if (_pendingHistory.remove('$index')
           case final Map<Object?, Object?> entry

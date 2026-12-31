@@ -191,20 +191,23 @@ final class SheetPage<R> implements NavEntry<R> {
 /// with route type [P].
 ///
 /// [at] places a child route in the parent's route type: the parent route
-/// that contains it. It is used to print the child's URLs and to resolve
-/// links from inside the child. Without [at], the child has the parent's
-/// route type (or none, `Never`).
+/// that contains it as its [NavRoute.child]. It is the only declaration of
+/// where the child is: it prints the child's URLs, resolves links from
+/// inside the child, and finds the child's part in an incoming route (a URL,
+/// a link, `open`), which the parent therefore neither stores nor passes on.
+/// Without [at], the child has the parent's route type (or none, `Never`)
+/// and receives the parent's routes.
 ///
-/// [route] is the child's part of the last route this navigator received:
-/// the parent stores it in [StatefulNavigatorState.applyRoute] and passes it
-/// here. The child receives it when it is created, and whenever an incoming
-/// route (a URL, a link, `open`) addresses it, i.e. when `at(route)` prints
-/// the same URL as the route the parent just received. So [at] has to
-/// rebuild the parent's whole route, including query parameters the parent
-/// owns. Between those, the child owns its state: rebuilding the parent does
-/// not reset it. When the parent removes the child, it should clear the
-/// stored route too, or a child created later by a plain `setState` starts
-/// there.
+/// The child receives its part when an incoming route addresses it, and when
+/// it is created while the current URL does: also long after that URL
+/// arrived, e.g. behind a login page. See
+/// [StatefulNavigatorState.currentRoute]. Otherwise it starts at its first
+/// page, or at [route]. Between those, the child owns its state: rebuilding
+/// the parent does not reset it.
+///
+/// [route] is rarely needed: where a child starts that the state creates,
+/// not a URL, e.g. to give the loading page of a `FutureNavigator` opened by
+/// a plain `setState` its URL.
 ///
 /// [onPop] decides what popping the child's first page does, typically
 /// removing the child.
@@ -224,7 +227,55 @@ final class NestedNavigator<P, C> implements NavEntry<P> {
     return at == null ? route as P : at(route as C);
   }
 
+  bool get _hasParentsType => at == null;
+
   bool get _liftsWithoutAt => at != null || <C>[] is List<P>;
+
+  /// The child's part of [address], a route of the parent's type, if that
+  /// addresses the child: [at] gives the same case at the same path for it.
+  /// `exact` if the parent's query is the same too.
+  ({Object part, bool exact})? _partOf(Object address) {
+    if (at == null) {
+      return address is C && child._takes(address)
+          ? (part: address, exact: true)
+          : null;
+    }
+    if (address is! NavRoute) return null;
+    // usually the first; further down if `at` skips a level
+    for (var part = address.child; part != null; part = part.child) {
+      if (part is! C || !child._takes(part)) continue;
+      final lifted = _lift(part);
+      if (lifted is! NavRoute || lifted.runtimeType != address.runtimeType) {
+        continue;
+      }
+      final (mine, incoming) = (lifted.toUrl(), address.toUrl());
+      if (mine.path != incoming.path) continue;
+      return (part: part, exact: mine == incoming);
+    }
+    return null;
+  }
+
+  // `at` and NavRoute.child are the two directions of one mapping: what one
+  // puts in, the other has to give back
+  bool _debugCheckAt(Object? route, Object? lifted) {
+    if (at == null || this.route != null) return true;
+    if (route is! NavRoute || lifted is! NavRoute) return true;
+    for (var part = lifted.child; part != null; part = part.child) {
+      if (identical(part, route)) return true;
+    }
+    throw FlutterError.fromParts([
+      ErrorSummary(
+        '`at` of the NestedNavigator around ${child.runtimeType} returned a '
+        '${lifted.runtimeType} whose `child` is ${lifted.child}, not the '
+        '${route.runtimeType} it was given.',
+      ),
+      ErrorHint(
+        'Pass the route on in `at`, and declare it in ${lifted.runtimeType} '
+        'as `@override final ... child`. Otherwise URLs and links do not '
+        'reach the child navigator.',
+      ),
+    ]);
+  }
 }
 
 /// Builds the persistent chrome around the tabs, e.g. a `Scaffold` with a

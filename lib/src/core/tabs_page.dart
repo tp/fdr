@@ -6,9 +6,12 @@ part of 'core.dart';
 /// stack; its route is the active tab's top route, so the URL follows the
 /// visible tab.
 final class _TabsHost {
-  _TabsHost(this._owner, this._onTabChanged);
+  _TabsHost(this._owner, this._onTabChanged, this._mapper);
 
   final _LinkTarget _owner;
+
+  /// The mapper whose build list the tabs page is in.
+  final _PageMapper _mapper;
   final VoidCallback _onTabChanged;
   final _tabs = <_PageMapper>[];
   late TabsPage<Object?> _entry;
@@ -30,7 +33,11 @@ final class _TabsHost {
       for (final (i, tab) in entry.tabs.indexed) {
         if (i == _tabs.length) {
           // restored before its navigator is created, which takes it then
-          _tabs.add(_PageMapper(_owner)..restoreHistoryState(_tab(history, i)));
+          _tabs.add(
+            _PageMapper(_owner)
+              .._deliverAddressOf(_mapper)
+              ..restoreHistoryState(_tab(history, i)),
+          );
         } else {
           _tabs[i].pages.removeListener(_onTabChanged);
         }

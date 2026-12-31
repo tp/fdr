@@ -19,12 +19,8 @@ typedef FutureChildBuilder<T, R> = StatefulNavigator<R> Function(
 /// ```dart
 /// if (selected case final id?)
 ///   NestedNavigator(
-///     at: (route) => OrderAt(id, route),
-///     route: orderRoute,
-///     onPop: () => setState(() {
-///       selected = null;
-///       orderRoute = null;
-///     }),
+///     at: (child) => OrderAt(id, child),
+///     onPop: () => setState(() => selected = null),
 ///     child: FutureNavigator(
 ///       key: ValueKey(id),
 ///       load: () => api.order(id),
@@ -42,10 +38,10 @@ typedef FutureChildBuilder<T, R> = StatefulNavigator<R> Function(
 /// entry. That route is handed to the child when it is created, which makes
 /// deep links into nested, separately loaded levels work.
 ///
-/// The route it is given is the [NestedNavigator.route] around it, so open
-/// it with one: `open(OrderAt(id))` or a [RouteLink], which set `orderRoute`
-/// through `applyRoute`, or a `setState` that sets `orderRoute` with
-/// `selected`. Without a route, its loading and error pages have no URL: the
+/// Open it with a route: `open(OrderAt(id))` or a [RouteLink], or a
+/// `setState` together with [NestedNavigator.route], e.g.
+/// `route: const OrderOverview()`.
+/// Without a route, its loading and error pages have no URL: the
 /// URL stays at the page below, and the loaded child's first page adds the
 /// entry.
 ///
@@ -191,17 +187,9 @@ class _FutureNavigatorState<T, R>
   @override
   List<NavEntry<R>> build() {
     if (_hasData) {
-      // handed over once, to the child this build creates or addresses: a
-      // child created later (another navigator for reloaded data) starts
-      // at its first page, not at a deep link it never received
-      final route = _route;
-      _route = null;
-      return [
-        NestedNavigator<R, R>(
-          route: route,
-          child: navigator.builder(_data, _load),
-        ),
-      ];
+      // it starts where the loading page is, and one created later (another
+      // navigator for reloaded data) where the child before it is
+      return [NestedNavigator<R, R>(child: navigator.builder(_data, _load))];
     }
     final error = _error;
     return [

@@ -190,7 +190,12 @@ final class RoutingScope {
     if (action == HistoryAction.pop) popDepth = 1;
   }
 
+  /// Reports to the platform so far. Until the next one, the address bar
+  /// still shows the URL that was delivered.
+  int _reports = 0;
+
   HistoryAction takeRequested() {
+    _reports++;
     final derived = stackChange?.call() ?? HistoryAction.auto;
     final requested = _requested;
     _requested = HistoryAction.auto;

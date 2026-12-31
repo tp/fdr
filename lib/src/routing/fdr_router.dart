@@ -117,19 +117,34 @@ class FdrRouterDelegate<R extends NavRoute>
     return RouteSnapshot(route, historyState: _host.historyState);
   }
 
-  String? _checked;
+  List<String>? _checked;
 
   // a URL the app prints has to lead back to the same URL, or links,
   // reloads and shared URLs end up elsewhere
   bool _debugCheckRoundTrip(R route) {
     final printed = route.toUrl().toString();
-    if (printed == _checked) return true;
-    _checked = printed;
+    // with the contained routes: one that is not printed changes nothing in
+    // the URL
+    final shown = [printed];
+    for (var part = route.child; part != null; part = part.child) {
+      shown.add('${part.toUrl()}');
+    }
+    if (listEquals(shown, _checked)) return true;
+    _checked = shown;
     String outcome;
     try {
-      final again = fromUrl(Url.parse(Uri.parse(printed))).toUrl().toString();
-      if (again == printed) return true;
-      outcome = 'parses to a route that prints $again';
+      final parsed = fromUrl(Url.parse(Uri.parse(printed)));
+      final again = parsed.toUrl().toString();
+      if (again == printed) {
+        final lost = _lostLevel(route, parsed);
+        if (lost == null) return true;
+        outcome =
+            'parses to a route without its ${lost.runtimeType} '
+            '(${lost.toUrl()}): the toUrl of the route around it does not '
+            'print its child';
+      } else {
+        outcome = 'parses to a route that prints $again';
+      }
     } on Object catch (error) {
       outcome = 'does not parse ($error)';
     }
@@ -146,6 +161,17 @@ class FdrRouterDelegate<R extends NavRoute>
       ),
     );
     return true;
+  }
+
+  // the first contained route of [shown] that [parsed] does not have, though
+  // both print the same: the URL does not say it is shown
+  static NavRoute? _lostLevel(NavRoute shown, NavRoute parsed) {
+    NavRoute? other = parsed.child;
+    for (var part = shown.child; part != null; part = part.child) {
+      if ((other?.toUrl() ?? const Url([])) != part.toUrl()) return part;
+      other = other?.child;
+    }
+    return null;
   }
 
   @override
@@ -198,6 +224,8 @@ class FdrRouterDelegate<R extends NavRoute>
     _applying++;
     try {
       if (snapshot.url.toString() != currentUrl) {
+        // the URL while no page has a route
+        if (snapshot.route case final route?) _lastRoute = route;
         _missing = snapshot.missing;
         _host.update(_entries(), incomingRoute: snapshot.route);
       }
@@ -260,6 +288,7 @@ class FdrRouterDelegate<R extends NavRoute>
       // a redirect of the nearest page of a URL that does not parse keeps
       // the not-found page and the URL that did not parse
       if (!nested) _missing = null;
+      _lastRoute = route;
       _host.update(_entries(), incomingRoute: route);
     } finally {
       _applying--;
@@ -1083,8 +1112,10 @@ class FdrRouter<R extends NavRoute> {
     _delegate.open(route, history: history);
   }
 
-  /// The URL of the current state.
-  String? get currentUrl => _delegate.currentUrl;
+  /// The URL of the current state; while no page has a route, the one that
+  /// was delivered or shown last, as in the address bar.
+  String? get currentUrl =>
+      _delegate.currentUrl ?? _delegate._lastRoute?.toUrl().toString();
 
   /// Disposes the navigator states (and with them their subscriptions);
   /// for a router that is not created once for the app's lifetime.
