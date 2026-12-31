@@ -32,6 +32,8 @@ The device is a query parameter, `/mail/inbox/3?device=ipad`: the path, and with
 
 The iPhone Duo opens and closes with a slider or a button. That only changes the width of the screen: `DemoState.panes` turns it into a number of panes, the only place that does, and the navigators show the same state in another way. The hinge is neither in the URL nor in the history. Half open is open: `lib/site/fold.dart` paints the left half turned, as a picture that is taken again whenever the app changes, and it takes taps where it is seen.
 
+On the iOS devices, a page can be swiped back with the mouse, from the left edge of the screen; `lib/site/swipe_hint.dart` highlights the edge when that would work, asking the route itself.
+
 The "Code" button shows the excerpts of the navigators that belong to what is on the device. They are cut out of the bundled source files, by class and member (`lib/site/code_excerpts.dart`), so there is no copy to keep up to date; a renamed member fails a test. The highlighted entries are the pages that are on Flutter's Navigators at that moment (`lib/site/open_pages.dart`).
 
 ## Known limitations

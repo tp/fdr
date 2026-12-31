@@ -7,6 +7,7 @@ import '../adaptive.dart';
 import '../demo_state.dart';
 import '../device.dart';
 import 'fold.dart';
+import 'swipe_hint.dart';
 
 /// Draws a simple device around [child] and gives it the device's screen
 /// size, safe area, theme and scrolling. Scaled down where it does not fit.
@@ -163,7 +164,10 @@ class _Screen extends StatelessWidget {
               Semantics(
                 key: const ValueKey('app'),
                 container: true,
-                child: child,
+                child: SwipeHint(
+                  enabled: device.platform == TargetPlatform.iOS,
+                  child: child,
+                ),
               ),
               if (device == Device.duo)
                 _DuoOverlay(closed: demo.isClosed)
