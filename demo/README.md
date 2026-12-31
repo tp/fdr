@@ -30,6 +30,8 @@ The site is one Flutter app with one `FdrRouter`. The frame is drawn around the 
 
 The device is a query parameter, `/mail/inbox/3?device=ipad`: the path, and with it the identity of the pages, is the same on every device. Switching the device is a step in the browser history.
 
+The "Code" button shows the excerpts of the navigators that belong to what is on the device. They are cut out of the bundled source files, by class and member (`lib/site/code_excerpts.dart`), so there is no copy to keep up to date; a renamed member fails a test. The highlighted entries are the pages that are on Flutter's Navigators at that moment (`lib/site/open_pages.dart`).
+
 ## What is not native
 
 Page transitions, swipe back, bars, scroll physics and dialogs are Flutter's own for each platform. The status bar, the Android buttons other than back, and the fonts of the Apple devices (Inter instead of the system font, see `fonts/README.md`) are drawn or replaced. Keyboard shortcuts, text selection and the on-screen keyboard are those of the visitor's own device, as are haptics and Android's predictive back.

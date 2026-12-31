@@ -87,6 +87,9 @@ class SiteTester {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
+    // a future it keeps from an earlier test never completes in this one
+    rootBundle.clear();
+
     final tab = ModelTab(tester, url);
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(SystemChannels.navigation, (call) async {

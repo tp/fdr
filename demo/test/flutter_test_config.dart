@@ -11,6 +11,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     ('Inter', ['Inter-400', 'Inter-600']),
     ('CupertinoSystemText', ['Inter-400', 'Inter-600']),
     ('CupertinoSystemDisplay', ['Inter-400', 'Inter-600']),
+    ('JetBrainsMono', ['JetBrainsMono-Regular']),
     ('Roboto', ['Roboto-Regular', 'Roboto-Medium']),
   ]) {
     final loader = FontLoader(family);

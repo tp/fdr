@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:fdr_demo/device.dart';
 import 'package:fdr_demo/mail/mail_pages.dart';
 import 'package:fdr_demo/site/device_frame.dart';
+import 'package:fdr_demo/site/highlight.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -107,4 +108,11 @@ void main() {
       });
     }
   }
+
+  test('the colours of the code panel are readable', () {
+    for (final color in CodeColors.text) {
+      expect(contrast(color, CodeColors.background), greaterThan(4.5));
+      expect(contrast(color, CodeColors.open), greaterThan(4.5));
+    }
+  });
 }
