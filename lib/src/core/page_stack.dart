@@ -94,13 +94,16 @@ final class _RouteLessKey extends LocalKey {
 /// page by key.
 ///
 /// A page without `onPop` gets here only by a removal [_PageNavigatorState]
-/// does not refuse (`removeRouteBelow`, a `pushReplacement` on it): it is
-/// reported, and [showAgain] has to rebuild the Navigator from the pages the
-/// state builds, which puts the page back.
+/// does not refuse (`replace`, `replaceRouteBelow`, a `pushReplacement` on
+/// it): it is reported, and [showAgain] has to rebuild the Navigator from the
+/// pages the state builds, which puts the page back.
+///
+/// [context] is the one the Navigator is built in.
 void applyPopContract(
   Page<Object?> removed,
   List<KeyedPage> Function() current,
   VoidCallback showAgain,
+  BuildContext context,
 ) {
   final match = current().where((e) => e.$1 == removed.key).firstOrNull;
   if (match == null) return; // the state already removed it
@@ -116,19 +119,38 @@ void applyPopContract(
     return;
   }
   onPop();
+  final identity = match.$2.identity;
+  bool stillBuilt() =>
+      current().any((e) => e.$1 == removed.key && e.$2.identity == identity);
   // checked after the microtasks, so a store whose stream delivers its new
   // state asynchronously (a bloc) has rebuilt the navigator by then
-  final identity = match.$2.identity;
   Timer.run(() {
-    if (current().any(
-      (e) => e.$1 == removed.key && e.$2.identity == identity,
-    )) {
-      _reportPopMisuse(
-        'onPop of page ${removed.key} ran but the state still builds the '
-        'page; onPop must change the state so the page disappears.',
-      );
-    }
+    if (!stillBuilt()) return;
+    // state above the tree (a ValueListenableBuilder around the
+    // DeclarativeNavigator) rebuilds it in the next frame only
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!stillBuilt() || _isLeaving(context)) return;
+        _reportPopMisuse(
+          'onPop of page ${removed.key} ran but the state still builds the '
+          'page; onPop must change the state so the page disappears.',
+        );
+      })
+      ..ensureVisualUpdate();
   });
+}
+
+/// Whether the Navigator built in [context] is gone, or on its way out with a
+/// page around it: an `onPop` can close the whole flow its page is part of,
+/// and nothing rebuilds the pages in it then.
+bool _isLeaving(BuildContext context) {
+  if (!context.mounted) return true;
+  var route = ModalRoute.of(context);
+  while (route != null) {
+    if (!route.isActive) return true;
+    route = ModalRoute.of(route.navigator!.context);
+  }
+  return false;
 }
 
 // reported, not thrown: this runs inside the Navigator's locked history

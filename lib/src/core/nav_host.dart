@@ -112,7 +112,7 @@ final class NavHost<R> {
             ],
             current: keyed,
             onDidRemovePage: (page) =>
-                applyPopContract(page, keyed, _showAgain),
+                applyPopContract(page, keyed, _showAgain, context),
           );
         },
       ),
