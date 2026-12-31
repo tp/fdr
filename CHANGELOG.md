@@ -1,3 +1,9 @@
+## 0.3.0
+
+* **Breaking**: `DialogPage()` is adaptive: on iOS and macOS, also in browsers there, it uses the Cupertino dialog route, with its lighter barrier and its transition. Use `AlertDialog.adaptive` as its child, or `DialogPage.material` for a plain `AlertDialog`, which keeps the route of 0.2.0; `DialogPage.cupertino` goes with a `CupertinoAlertDialog`. `onPop`, barrier taps, Escape and the safe area work as before. An app on the deprecated `package:flutter/material.dart` that sets a platform in its theme needs a named constructor, as fdr does not see that theme
+* **Breaking**: `SheetPage` is a new subtype of the sealed `NavEntry`, so an exhaustive `switch` over it needs a case. An app that imports a `SheetPage` of its own next to fdr needs `import 'package:fdr/fdr.dart' hide SheetPage;`
+* Add `SheetPage`, a modal sheet with or without a `route`: the Cupertino sheet on iOS, the Material bottom sheet elsewhere; `SheetPage.material` and `SheetPage.cupertino` choose one. Dragging it down runs `onPop` once. Without `onPop`, or while a `PopScope` in it forbids it, the sheet comes back up. It needs neither material_ui's `Theme` nor its localizations, so it works in a plain `CupertinoApp`
+
 ## 0.2.0
 
 * **Breaking**: `FdrRouter.delegate`, `parser` and `provider` are private. Their types were never exported; `config` still hands them to `MaterialApp.router`

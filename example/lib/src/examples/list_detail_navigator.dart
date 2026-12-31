@@ -29,7 +29,7 @@ class _ListDetailNavigatorState
       ),
       if (selectedNumber != null)
         if (selectedNumber == 7)
-          DialogPage(
+          DialogPage.cupertino(
             onPop: clear,
             child: LuckyNumberSevenPage(onTap: clear),
           )

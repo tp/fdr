@@ -33,7 +33,7 @@ class OrdersNavigatorState
 MaterialApp(home: DeclarativeNavigator(navigator: OrdersNavigator()));
 ```
 
-fdr needs Flutter 3.50 and builds on material_ui and cupertino_ui, which replace the deprecated `package:flutter/material.dart` and `cupertino.dart`: `NavPage` and `DialogPage` follow material_ui's `Theme` and localizations.
+fdr needs Flutter 3.50 and builds on material_ui and cupertino_ui, which replace the deprecated `package:flutter/material.dart` and `cupertino.dart`: `NavPage`, `DialogPage` and `SheetPage` follow material_ui's `Theme` and localizations.
 
 ## URL routing
 
@@ -93,7 +93,7 @@ In-app pops go back in the browser history instead of adding entries, and a URL 
 
 - `NestedNavigator` for child navigators with their own route type, and `TabsPage` for tabs that keep their stacks;
 - `FutureNavigator`, which loads data by id and hands the model to the child navigator, while deep links into the loaded levels keep working;
-- `DialogPage` for dialogs without a URL, and `CustomPage` for sheets or custom transitions;
+- `DialogPage` for dialogs without a URL and `SheetPage` for sheets, both Cupertino or Material by platform like `NavPage`, and `CustomPage` for anything else;
 - `open(route)` on a navigator state, and `router.open(route)` from outside the tree (e.g. a push notification);
 - `watch(listenable)` and `listen(stream)` to rebuild a navigator when app state owned elsewhere changes (e.g. a bloc).
 

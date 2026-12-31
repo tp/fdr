@@ -221,8 +221,12 @@ class _PageNavigatorState extends NavigatorState {
 
   @override
   void pop<T extends Object?>([T? result]) {
+    final top = _top();
     // with a local history entry (an open drawer) the pop closes that
-    if (_top() case final top? when !top.willHandlePopInternally) {
+    if (top != null && top.willHandlePopInternally) {
+      if (_draggedSheet(top) case final sheet?) _forwardAfterGesture(sheet);
+    } else if (top != null) {
+      if (!_inPopUntil && !_refusing && _refusesDrag(top)) return;
       final page = _pageWithoutOnPop(top);
       if (page != null) {
         // popUntil pops until the route is gone, so it needs the throw
@@ -252,6 +256,54 @@ class _PageNavigatorState extends NavigatorState {
     return page;
   }
 
+  /// [route], if it is a [SheetPage]'s Cupertino sheet the user is dragging.
+  _CupertinoSheetRoute? _draggedSheet(Route<Object?> route) =>
+      route is _CupertinoSheetRoute &&
+          userGestureInProgress &&
+          identical(route, _gestureRoute)
+      ? route
+      : null;
+
+  // While a PopScope in the sheet is told: a Navigator.pop in its callback
+  // ("Discard?" answered at once) is the app's and goes through.
+  bool _refusing = false;
+
+  /// Whether [route] is a Cupertino sheet that was dragged down and may not be
+  /// popped (no `onPop`, a `PopScope` in it, the only page): it comes back.
+  /// cupertino_ui's sheet pops without asking, where material_ui's bottom
+  /// sheet calls `maybePop`; this does what `maybePop` would.
+  bool _refusesDrag(Route<Object?> route) {
+    final sheet = _draggedSheet(route);
+    if (sheet == null) return false;
+    final disposition = sheet.popDisposition;
+    if (disposition == RoutePopDisposition.pop) return false;
+    _forwardAfterGesture(sheet);
+    if (disposition == RoutePopDisposition.doNotPop) {
+      _refusing = true;
+      try {
+        sheet.onPopInvokedWithResult(false, null);
+      } finally {
+        _refusing = false;
+      }
+    }
+    return true;
+  }
+
+  /// Shows [route] again once the gesture is over: the gesture's handler may
+  /// still animate it after its pop was refused.
+  void _forwardAfterGesture(TransitionRoute<Object?> route) {
+    final gesture = userGestureInProgressNotifier;
+    void ended() {
+      if (gesture.value) return;
+      gesture.removeListener(ended);
+      // not a page the state removed in the meantime, which is leaving
+      // ignore: invalid_use_of_protected_member
+      if (route.isActive) route.controller?.forward();
+    }
+
+    gesture.addListener(ended);
+  }
+
   /// Whether [route] was being moved out by a gesture, in which case it is
   /// brought back.
   bool _showAgain(Route<Object?> route, Page<Object?> page) {
@@ -263,17 +315,7 @@ class _PageNavigatorState extends NavigatorState {
     // the top one. A pop of that route by the app meanwhile cannot be told
     // from theirs and is refused the same way.
     if (userGestureInProgress && identical(route, _gestureRoute)) {
-      // the handler may still animate the route after this returns, so it
-      // comes back once the gesture is over
-      final gesture = userGestureInProgressNotifier;
-      void ended() {
-        if (gesture.value) return;
-        gesture.removeListener(ended);
-        // not a page the state removed in the meantime, which is leaving
-        if (route.isActive) controller.forward();
-      }
-
-      gesture.addListener(ended);
+      _forwardAfterGesture(route);
       // a back gesture starts only on a page with onPop, so there the page
       // lost it on the way: no error. a sheet that is dragged although its
       // page has none (CupertinoSheetRoute) should not be draggable

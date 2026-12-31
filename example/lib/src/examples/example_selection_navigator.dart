@@ -5,6 +5,7 @@ import 'package:fdr_example/src/examples/hot_reloadable_stateful_navigator.dart'
 import 'package:fdr_example/src/examples/hot_reloadable_stateless_navigator.dart';
 import 'package:fdr_example/src/examples/list_detail_navigator.dart';
 import 'package:fdr_example/src/examples/overlay_portal_navigator.dart';
+import 'package:fdr_example/src/examples/sheet_navigator.dart';
 import 'package:fdr_example/src/examples/tab_shell_navigator.dart';
 
 class ExampleSelectionNavigator extends StatefulNavigator<Never> {
@@ -31,6 +32,7 @@ class _ExampleSelectionNavigatorState
             'Stateless Navigator': () => HotReloadableStatelessNavigator(),
             'Overlay Portal': () => OverlayPortalNavigator(),
             'Tab shell': () => TabShellNavigator(),
+            'Sheet': () => SheetNavigator(),
           },
           onExampleSelect: (exampleFactory) =>
               setState(() => this.child = exampleFactory()),

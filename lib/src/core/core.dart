@@ -1,15 +1,27 @@
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoPageTransition, CupertinoRouteTransitionMixin;
+    show
+        CupertinoDialogRoute,
+        CupertinoDynamicColor,
+        CupertinoLocalizations,
+        CupertinoPageTransition,
+        CupertinoRouteTransitionMixin,
+        CupertinoSheetRoute,
+        CupertinoTheme,
+        kCupertinoModalBarrierColor;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart'
     show
+        Colors,
+        DefaultMaterialLocalizations,
         DialogRoute,
+        Material,
         MaterialLocalizations,
         MaterialRouteTransitionMixin,
+        ModalBottomSheetRoute,
         Theme;
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart'
