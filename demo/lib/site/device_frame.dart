@@ -162,9 +162,15 @@ class _SystemOverlay extends StatelessWidget {
                 children: [
                   const Text('9:41'),
                   const Spacer(),
-                  Icon(Icons.signal_cellular_alt, size: 16, color: color),
-                  Icon(Icons.wifi, size: 16, color: color),
-                  Icon(Icons.battery_full, size: 16, color: color),
+                  if (device == Device.android) ...[
+                    Icon(Icons.wifi, size: 16, color: color),
+                    Icon(Icons.signal_cellular_alt, size: 16, color: color),
+                    Icon(Icons.battery_full, size: 16, color: color),
+                  ] else ...[
+                    if (phone) _SignalBars(color: color),
+                    Icon(CupertinoIcons.wifi, size: 17, color: color),
+                    Icon(CupertinoIcons.battery_100, size: 24, color: color),
+                  ],
                 ],
               ),
             ),
@@ -206,6 +212,30 @@ class _SystemOverlay extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The iPhone's signal strength, for which there is no Cupertino icon.
+class _SignalBars extends StatelessWidget {
+  const _SignalBars({required this.color});
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.end,
+    spacing: 1.5,
+    children: [
+      for (final height in const [4.0, 6.0, 8.5, 11.0])
+        Container(
+          width: 3,
+          height: height,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(1),
+          ),
+        ),
+    ],
+  );
 }
 
 class _NavigationButtons extends StatelessWidget {
