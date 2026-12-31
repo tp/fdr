@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!-- replaced by `flutter build web --base-href` -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A live demo of fdr, declarative routing for Flutter with typed URLs: two apps on simulated devices.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="fdr demo">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+  <title>fdr live demo</title>
+  <style>
+    /* until Flutter draws its first frame */
+    body { margin: 0; background: #eef1f6; font: 16px system-ui, sans-serif; color: #4b5563; }
+    #loading { position: fixed; inset: 0; display: grid; place-content: center; }
+  </style>
+</head>
+<body>
+  <div id="loading">Loading the fdr demo…</div>
+  <script>
+    addEventListener('flutter-first-frame', () => document.getElementById('loading').remove());
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
