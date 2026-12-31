@@ -3,7 +3,6 @@ import 'package:fdr_demo/device.dart';
 import 'package:fdr_demo/mail/mail_pages.dart';
 import 'package:fdr_demo/not_found_page.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'site_tester.dart';
 
@@ -115,12 +114,12 @@ void main() {
   testWidgets('the Android back button pops, also a dialog', (tester) async {
     final site = await SiteTester.open(tester, '/mail/inbox/3?device=android');
     await site.tap(find.byTooltip('Move to trash'));
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(ConfirmTrashDialog), findsOneWidget);
     expect(site.url, '/mail/inbox/3?device=android');
 
     final back = find.byKey(const Key('system-back'));
     await site.tap(back);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(ConfirmTrashDialog), findsNothing);
     expect(message, findsOneWidget);
     await site.tap(back);
     expect(messages, findsOneWidget);

@@ -439,8 +439,8 @@ class _Elsewhere extends StatelessWidget {
   );
 }
 
-/// A plain [DialogPage] child. fdr 0.3.0 makes the dialog's route adaptive
-/// as well; until then the transition and the barrier are Material's.
+/// `AlertDialog.adaptive` follows the platform by the same rule as the
+/// [DialogPage] around it; only the buttons are picked here.
 class ConfirmTrashDialog extends StatelessWidget {
   const ConfirmTrashDialog({super.key, required this.onConfirm});
   final VoidCallback onConfirm;
@@ -448,29 +448,24 @@ class ConfirmTrashDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void cancel() => Navigator.pop(context);
-    const title = Text('Move to trash?');
-    const content = Text('You find the message in Trash afterwards.');
-    if (isApple(context)) {
-      return CupertinoAlertDialog(
-        title: title,
-        content: content,
-        actions: [
-          CupertinoDialogAction(onPressed: cancel, child: const Text('Cancel')),
-          CupertinoDialogAction(
-            isDestructiveAction: true,
-            onPressed: onConfirm,
-            child: const Text('Move'),
-          ),
-        ],
-      );
-    }
-    return AlertDialog(
-      title: title,
-      content: content,
-      actions: [
-        TextButton(onPressed: cancel, child: const Text('Cancel')),
-        TextButton(onPressed: onConfirm, child: const Text('Move')),
-      ],
+    const no = Text('Cancel');
+    const yes = Text('Move');
+    return AlertDialog.adaptive(
+      title: const Text('Move to trash?'),
+      content: const Text('You find the message in Trash afterwards.'),
+      actions: isApple(context)
+          ? [
+              CupertinoDialogAction(onPressed: cancel, child: no),
+              CupertinoDialogAction(
+                isDestructiveAction: true,
+                onPressed: onConfirm,
+                child: yes,
+              ),
+            ]
+          : [
+              TextButton(onPressed: cancel, child: no),
+              TextButton(onPressed: onConfirm, child: yes),
+            ],
     );
   }
 }
