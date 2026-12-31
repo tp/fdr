@@ -7,6 +7,11 @@ import 'source_excerpt.dart';
 
 const mailSource = 'lib/mail/mail_navigator.dart';
 const feedSource = 'lib/feed/feed_navigator.dart';
+const _rootSource = 'lib/demo_router.dart';
+const _demoSource = 'lib/demo_state.dart';
+
+/// All of them: bundled as assets.
+const sourceFiles = [mailSource, feedSource, _rootSource, _demoSource];
 
 /// What the code panel shows for what is on the device.
 class const CodeView({
@@ -15,7 +20,7 @@ class const CodeView({
   /// The fields of the navigators, with their values now.
   required final Map<String, Object?> state,
 
-  /// The code that turns the state into pages, by navigator.
+  /// The code that turns the state into pages, by navigator or step.
   required final Map<String, List<Cut>> pages,
 
   /// The code that turns a URL into state, by navigator.
@@ -60,6 +65,26 @@ CodeView _mail(int panes, OpenPages open) {
             LiveEntry('if (confirmTrash)', open: dialog),
           ],
         ),
+      ],
+      'Where panes comes from: the width of the screen': [
+        const Cut(
+          file: _rootSource,
+          inClass: '_DemoNavigatorState',
+          from: 'List<NavEntry<DemoRoute>> build()',
+          entry: LiveEntry('child: MailNavigator('),
+        ),
+        Cut(
+          file: _demoSource,
+          inClass: 'DemoState',
+          from: 'int get panes',
+          live: [
+            LiveEntry('>= 1200 => 3', open: panes == 3),
+            LiveEntry('>= 600 => 2', open: panes == 2),
+            LiveEntry('_ => 1', open: panes == 1),
+          ],
+        ),
+      ],
+      panes == 1 ? 'With one pane' : 'With $panes panes': [
         switch (panes) {
           1 => Cut(
             inClass: state,

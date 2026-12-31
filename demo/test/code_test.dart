@@ -64,20 +64,29 @@ void main() {
     };
     for (final MapEntry(key: name, value: view) in views.entries) {
       test('of $name are in the source', () {
-        final source = File(view.file).readAsStringSync();
         final parts = [
           ...view.pages.values,
           ...view.url.values,
         ].expand((cuts) => cuts);
         expect(parts, isNotEmpty);
         for (final part in parts) {
+          final file = part.file ?? view.file;
+          expect(sourceFiles, contains(file));
+          final source = File(file).readAsStringSync();
           final lines = cut(source, part).lines;
           expect(lines.join().trim(), isNotEmpty);
-          expect(lines.any((line) => line.startsWith(part.from)), isTrue);
+          final start = part.entry?.start ?? part.from;
+          expect(lines.any((line) => line.startsWith(start)), isTrue);
+          final indent = RegExp(
+            '^ *(?=${RegExp.escape(lines.first)})',
+            multiLine: true,
+          ).firstMatch(source)![0];
           expect(
             source,
             contains(
-              lines.map((line) => line.isEmpty ? line : '  $line').join('\n'),
+              lines
+                  .map((line) => line.isEmpty ? line : '$indent$line')
+                  .join('\n'),
             ),
           );
         }
@@ -85,13 +94,15 @@ void main() {
     }
   });
 
-  for (final (device, function) in [
-    (Device.iphone, '_onePane'),
-    (Device.android, '_onePane'),
-    (Device.ipad, '_twoPanes'),
-    (Device.mac, '_threePanes'),
+  for (final (device, hinge, function, width) in [
+    (Device.iphone, 0.0, '_onePane', '_ => 1,'),
+    (Device.android, 0.0, '_onePane', '_ => 1,'),
+    (Device.duo, 0.0, '_onePane', '_ => 1,'),
+    (Device.duo, 0.5, '_twoPanes', '>= 600 => 2,'),
+    (Device.ipad, 0.0, '_twoPanes', '>= 600 => 2,'),
+    (Device.mac, 0.0, '_threePanes', '>= 1200 => 3,'),
   ]) {
-    testWidgets('mail on ${device.label} shows $function and applyRoute', (
+    testWidgets('mail on ${device.label}, open $hinge: $function', (
       tester,
     ) async {
       final site = await SiteTester.open(
@@ -99,6 +110,7 @@ void main() {
         '/mail/inbox/3?device=${device.name}',
       );
       expect(panel, findsNothing);
+      site.demo.hinge.value = hinge;
       await toggle(site);
       final functions = RegExp(
         r'^List<NavEntry<MailRoute>> (\w+)\(\)',
@@ -107,6 +119,13 @@ void main() {
       expect(functions, ['build', function]);
       expect(code(tester), contains('Mailbox? mailbox;'));
       expect(open(tester), contains(contains('$function()')));
+      expect(
+        code(tester),
+        contains(
+          'child: MailNavigator(store: navigator.mail, panes: demo.panes),',
+        ),
+      );
+      expect(open(tester), contains(width));
 
       await site.tap(find.text('URL → state'));
       expect(code(tester), startsWith('void applyRoute(MailRoute route) {'));
@@ -136,7 +155,7 @@ void main() {
         'NavPage(route: const MailboxList(), child: _mailboxes()),';
     const messages = 'if (mailbox case final mailbox?)';
     const message = 'if ((mailbox, message) case (final mailbox?, final id?))';
-    expect(open(tester), ['1 => _onePane(),', mailboxes]);
+    expect(open(tester), ['1 => _onePane(),', '_ => 1,', mailboxes]);
 
     // the entries are next to each other, so they are one run of lines
     Matcher lines(List<String> starts) => predicate<List<Excerpt>>((excerpts) {
@@ -165,7 +184,11 @@ void main() {
     expect(open(tester), isNot(contains('if (confirmTrash)')));
 
     await site.choose(Device.mac);
-    expect(open(tester), ['_ => _threePanes(),', 'mailboxes: _mailboxes(),']);
+    expect(open(tester), [
+      '_ => _threePanes(),',
+      '>= 1200 => 3,',
+      'mailboxes: _mailboxes(),',
+    ]);
     expect(excerpts(tester).last.open, hasLength(9));
   });
 

@@ -32,6 +32,8 @@ flutter:
   assets:
     - lib/mail/mail_navigator.dart
     - lib/feed/feed_navigator.dart
+    - lib/demo_router.dart
+    - lib/demo_state.dart
 
   # Latin subsets, see fonts/README.md. All text uses one of these, so the
   # engine does not fetch Roboto from a font server.

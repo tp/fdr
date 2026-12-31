@@ -50,8 +50,7 @@ class _CodePanelState extends State<CodePanel> {
 
   Future<void> _load() async {
     final sources = {
-      for (final file in const [mailSource, feedSource])
-        file: await rootBundle.loadString(file),
+      for (final file in sourceFiles) file: await rootBundle.loadString(file),
     };
     if (mounted) setState(() => _sources = sources);
   }
@@ -74,12 +73,15 @@ class _CodePanelState extends State<CodePanel> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final view = codeFor(widget.demo, _open);
-    final source = _sources?[view.file];
+    final sources = _sources;
     final excerpts = {
-      if (source != null)
+      if (sources != null)
         for (final MapEntry(key: navigator, value: cuts)
             in (_showUrl ? view.url : view.pages).entries)
-          navigator: [for (final part in cuts) cut(source, part)],
+          navigator: [
+            for (final part in cuts)
+              cut(sources[part.file ?? view.file]!, part),
+          ],
     };
     return Material(
       color: CodeColors.background,
