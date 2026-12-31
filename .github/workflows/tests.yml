@@ -28,6 +28,11 @@ jobs:
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
 
+      # `pub get` covers example/ but not demo/, which is analyzed below too
+      - name: Install demo dependencies
+        working-directory: demo
+        run: flutter pub get --enforce-lockfile
+
       - name: Analyze
         run: flutter analyze
 
@@ -44,6 +49,10 @@ jobs:
 
       - name: Run example tests
         working-directory: example
+        run: flutter test
+
+      - name: Run demo tests
+        working-directory: demo
         run: flutter test
 
       - name: Upload Flutter golden failures

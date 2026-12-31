@@ -1,0 +1,60 @@
+name: Live demo
+
+# Builds demo/ and publishes it at https://tp.github.io/fdr/. Needs the
+# repository setting Pages > Build and deployment > Source: GitHub Actions.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# one deployment at a time; a newer push waits for a running one
+concurrency:
+  group: demo
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: "3.50.0" # the version tests.yml runs
+          channel: stable
+
+      - name: Install dependencies
+        working-directory: demo
+        run: flutter pub get --enforce-lockfile
+
+      # without the CDN, so that visitors load everything from GitHub Pages
+      - name: Build
+        working-directory: demo
+        run: flutter build web --release --base-href /fdr/ --no-web-resources-cdn
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: demo/build/web
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
