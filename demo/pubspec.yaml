@@ -1,0 +1,54 @@
+name: fdr_demo
+description: "The live demo of fdr: two apps on simulated devices, with typed URLs."
+publish_to: "none"
+
+environment:
+  sdk: ">=3.14.0 <4.0.0"
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  fdr:
+    path: ../
+
+  cupertino_icons: ^1.0.9
+  cupertino_ui: ^1.1.7
+  material_ui: ^1.13.0
+  web: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+
+  # Latin subsets, see fonts/README.md. All text uses one of these two, so
+  # the engine does not fetch Roboto from a font server.
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: fonts/Roboto-Regular.ttf
+        - asset: fonts/Roboto-Medium.ttf
+          weight: 500
+        - asset: fonts/Roboto-Bold.ttf
+          weight: 700
+    - family: Inter
+      fonts: &inter
+        - asset: fonts/Inter-400.ttf
+        - asset: fonts/Inter-500.ttf
+          weight: 500
+        - asset: fonts/Inter-600.ttf
+          weight: 600
+        - asset: fonts/Inter-700.ttf
+          weight: 700
+    # the names cupertino_ui's text styles ask for; Inter stands in for
+    # Apple's system font, whose licence does not allow shipping it
+    - family: CupertinoSystemText
+      fonts: *inter
+    - family: CupertinoSystemDisplay
+      fonts: *inter
