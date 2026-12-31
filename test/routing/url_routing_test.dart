@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fdr/fdr.dart';
+import 'package:fdr/src/routing/fdr_router.dart' show FdrRouterInternals;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -531,7 +532,7 @@ void main() {
     );
     // Navigator.pop bypasses canPop: it throws, and the page stays
     expect(
-      router.delegate.navigatorKey.currentState!.pop,
+      router.navigatorKey.currentState!.pop,
       throwsA(
         isA<FlutterError>().having(
           (e) => e.message,
@@ -727,9 +728,7 @@ void main() {
       expect(url(router), '/settings');
       expect(homeChromeCreated, 1);
       // the app's navigator only ever holds the shell page
-      final root = tester.widget<Navigator>(
-        find.byKey(router.delegate.navigatorKey),
-      );
+      final root = tester.widget<Navigator>(find.byKey(router.navigatorKey));
       expect(root.pages, hasLength(1));
     });
 

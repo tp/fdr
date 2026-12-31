@@ -1,3 +1,8 @@
+## Unreleased
+
+* **Breaking**: `FdrRouter.delegate`, `parser` and `provider` are private. Their types were never exported; `config` still hands them to `MaterialApp.router`
+* Add `FdrRouter.navigatorKey`, the key of the root's Navigator, which was `delegate.navigatorKey`
+
 ## 0.1.0
 
 * **Breaking**: a navigator's `build()` returns entries, `Iterable<NavEntry<R>>` (a list literal or a `sync*` body): `NavPage`, `DialogPage`, `CustomPage`, `NestedNavigator`, `TabsPage` and child navigators. Their `onPop:` replaces `.poppable(onPop:)`, `NavPage` replaces `.page()`, and `DialogPage` or `CustomPage` replace `.popup()`. Removed: `DeclarativeNavigatable`, `DeclarativeNavigatablePage`, `PageBuilder`, `Poppable`, `PopOverwriteNavigatable`, `DisposableNavigatable`, `FDRPage` and the `DeclarativeNavigatableFromWidget` extension

@@ -1014,20 +1014,20 @@ class FdrRouter<R extends NavRoute> {
          'The root ${root.runtimeType} does not take every $R that fromUrl '
          'returns: fromUrl has to return the root\'s route type.',
        ),
-       delegate = FdrRouterDelegate(
+       _delegate = FdrRouterDelegate(
          root: root,
          fromUrl: fromUrl,
          notFound: notFound,
        ),
-       parser = FdrRouteInformationParser(
+       _parser = FdrRouteInformationParser(
          fromUrl: fromUrl,
          normalize: rewriteUri == null
              ? FdrRouteInformationParser.appPath
              : (uri) => FdrRouteInformationParser.appPath(rewriteUri(uri)),
        );
 
-  final FdrRouterDelegate<R> delegate;
-  final FdrRouteInformationParser<R> parser;
+  final FdrRouterDelegate<R> _delegate;
+  final FdrRouteInformationParser<R> _parser;
 
   final RouteInformation? _initialRouteInformation;
   final BrowserHistory? _browserHistory;
@@ -1039,7 +1039,8 @@ class FdrRouter<R extends NavRoute> {
   /// provider needs the widgets binding, and creating the router must not
   /// install one: the app or a test may install its own after it (a test
   /// binding, integration_test).
-  FdrRouteInformationProvider get provider => _provider ??= _createProvider();
+  FdrRouteInformationProvider get _startedProvider =>
+      _provider ??= _createProvider();
   FdrRouteInformationProvider? _provider;
 
   FdrRouteInformationProvider _createProvider() {
@@ -1050,7 +1051,7 @@ class FdrRouter<R extends NavRoute> {
               .defaultRouteName
         : null;
     // "/" is what the platform starts with when no route was requested
-    delegate._keepStateAtStart =
+    _delegate._keepStateAtStart =
         _keepStateWithoutDeepLink &&
         !kIsWeb &&
         platformRoute == Navigator.defaultRouteName;
@@ -1058,7 +1059,7 @@ class FdrRouter<R extends NavRoute> {
       initialRouteInformation:
           _initialRouteInformation ??
           RouteInformation(uri: Uri.parse(platformRoute!)),
-      scope: delegate.scope,
+      scope: _delegate.scope,
       browserHistory: _browserHistory ?? BrowserHistory.platform(),
       popFallback: _popFallback,
       sessionId: _sessionId,
@@ -1066,28 +1067,39 @@ class FdrRouter<R extends NavRoute> {
   }
 
   RouterConfig<RouteSnapshot<R>> get config => RouterConfig(
-    routeInformationProvider: provider,
-    routeInformationParser: parser,
-    routerDelegate: delegate,
+    routeInformationProvider: _startedProvider,
+    routeInformationParser: _parser,
+    routerDelegate: _delegate,
     backButtonDispatcher: RootBackButtonDispatcher(),
   );
 
+  /// The key of the root's Navigator, e.g. to show a dialog from outside the
+  /// pages: `showDialog(context: router.navigatorKey.currentContext!, ...)`.
+  /// To navigate, use [open] or change the state.
+  GlobalKey<NavigatorState> get navigatorKey => _delegate.navigatorKey;
+
   /// Navigates to [route] like a link, e.g. from a push notification.
   void open(R route, {HistoryAction history = HistoryAction.auto}) {
-    delegate.open(route, history: history);
+    _delegate.open(route, history: history);
   }
 
   /// The URL of the current state.
-  String? get currentUrl => delegate.currentUrl;
+  String? get currentUrl => _delegate.currentUrl;
 
   /// Disposes the navigator states (and with them their subscriptions);
   /// for a router that is not created once for the app's lifetime.
   void dispose() {
-    delegate.dispose();
+    _delegate.dispose();
     _provider?.dispose();
   }
 
   static Widget _defaultNotFound(Url url) => _NotFoundPage(url: url);
+}
+
+/// What fdr's own tests read and drive. Not exported by `fdr.dart`.
+extension FdrRouterInternals<R extends NavRoute> on FdrRouter<R> {
+  FdrRouterDelegate<R> get delegate => _delegate;
+  FdrRouteInformationProvider get provider => _startedProvider;
 }
 
 class _NotFoundPage extends StatelessWidget {
