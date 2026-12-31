@@ -39,11 +39,16 @@ ThemeData deviceTheme(TargetPlatform platform, {required bool dark}) {
     platform: platform,
     colorScheme: scheme,
     fontFamily: apple ? 'Inter' : 'Roboto',
-    // Material's letter spacing is made for Roboto
-    textTheme: apple
-        ? Typography.englishLike2021.apply(
-            fontFamily: 'Inter',
-            letterSpacingFactor: 0,
+    // Material's letter spacing is made for Roboto. Only the geometry changes
+    // here; a whole `textTheme` would replace the colours, which follow the
+    // brightness.
+    typography: apple
+        ? Typography.material2021(
+            platform: platform,
+            colorScheme: scheme,
+            englishLike: Typography.englishLike2021.apply(
+              letterSpacingFactor: 0,
+            ),
           )
         : null,
     splashFactory: apple ? NoSplash.splashFactory : null,
