@@ -12,6 +12,7 @@
 // Navigators below a loaded level receive the loaded model, never an id.
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDialogAction;
 import 'package:fdr/fdr.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -754,14 +755,20 @@ class ErrorDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    void close() => Navigator.pop(context);
+    const ok = Text('OK');
+    // follows the platform by the same rule as DialogPage()
+    return AlertDialog.adaptive(
       title: Text(title),
       content: Text('$error'),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('OK'),
-        ),
+        switch (Theme.of(context).platform) {
+          TargetPlatform.iOS || TargetPlatform.macOS => CupertinoDialogAction(
+            onPressed: close,
+            child: ok,
+          ),
+          _ => TextButton(onPressed: close, child: ok),
+        },
       ],
     );
   }

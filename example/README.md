@@ -15,6 +15,7 @@ A list of navigators without URLs (route type `Never`). Each one opens as a chil
 - **Stateful Navigator** and **Stateless Navigator**: a ticking `StatefulNavigator` and a `StatelessNavigator` to try hot reload with.
 - **Overlay Portal**: an `OverlayPortal` on a navigator page.
 - **Tab shell**: `TabsPage` with two tabs behind a persistent bottom bar. Each tab keeps its own stack.
+- **Sheet**: a form in a `SheetPage`, the Cupertino sheet on iOS and a bottom sheet elsewhere. With unsaved text, closing it asks first, in a `DialogPage`.
 
 ## URL routing: `lib/main_url_routing.dart`
 

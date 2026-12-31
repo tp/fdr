@@ -188,6 +188,9 @@ final class _PageMapper {
         case DialogPage():
           pages.add(_dialogPage(entry));
 
+        case SheetPage<Object?>():
+          pages.add(_sheetPage(entry));
+
         case CustomPage<Object?>():
           final child = _NavScope(target: _owner, child: entry.child);
           pages.add(
@@ -312,12 +315,40 @@ final class _PageMapper {
       builder: (key, canPop) => _DialogPage(
         key: key,
         canPop: canPop,
+        style: entry._style,
         barrierDismissible: entry.barrierDismissible,
         child: child,
       ),
       onPop: entry.onPop,
       key: entry.key,
-      identity: (DialogPage, entry.child.runtimeType, entry.child.key),
+      identity: (
+        DialogPage,
+        entry._style,
+        entry.child.runtimeType,
+        entry.child.key,
+      ),
+      owner: _owner,
+    );
+  }
+
+  FlatPage _sheetPage(SheetPage<Object?> entry) {
+    final child = _NavScope(target: _owner, child: entry.child);
+    return FlatPage(
+      builder: (key, canPop) => _SheetPage(
+        key: key,
+        canPop: canPop,
+        style: entry._style,
+        child: child,
+      ),
+      onPop: entry.onPop,
+      route: entry.route,
+      key: entry.key,
+      identity: (
+        SheetPage,
+        entry._style,
+        entry.child.runtimeType,
+        entry.child.key,
+      ),
       owner: _owner,
     );
   }

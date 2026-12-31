@@ -13,6 +13,7 @@ export 'src/core/core.dart'
         NestedNavigator,
         RouteLink,
         RouteLinkBuilder,
+        SheetPage,
         StatefulNavigator,
         StatefulNavigatorState,
         StatelessNavigator,

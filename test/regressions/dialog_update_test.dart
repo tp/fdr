@@ -54,98 +54,107 @@ void main() {
     expect(find.text('count 1'), findsOneWidget);
   });
 
-  testWidgets('a DialogPage shows the content of the latest build', (
-    tester,
-  ) async {
-    await _pumpNav(
+  const dialogs = {
+    'material': DialogPage.material,
+    'cupertino': DialogPage.cupertino,
+  };
+  for (final MapEntry(key: name, value: dialog) in dialogs.entries) {
+    testWidgets('a $name DialogPage shows the content of the latest build', (
       tester,
-      (s) => [
-        const NavPage(child: Scaffold(body: Text('home'))),
-        DialogPage(
-          onPop: () => s.setState(() {}),
-          child: AlertDialog(content: Text('count ${s.n}')),
-        ),
-      ],
-    );
-    expect(find.text('count 0'), findsOneWidget);
-    _NavState.latest.setState(() => _NavState.latest.n = 1);
-    await tester.pumpAndSettle();
-    expect(find.text('count 1'), findsOneWidget);
-  });
-
-  testWidgets('a DialogPage barrier dismisses once onPop is set', (
-    tester,
-  ) async {
-    await _pumpNav(
-      tester,
-      (s) => [
-        const NavPage(child: Scaffold(body: Text('home'))),
-        if (s.shown)
-          DialogPage(
-            onPop: s.n == 0 ? null : () => s.setState(() => s.shown = false),
-            child: const AlertDialog(content: Text('dialog')),
+    ) async {
+      await _pumpNav(
+        tester,
+        (s) => [
+          const NavPage(child: Scaffold(body: Text('home'))),
+          dialog(
+            onPop: () => s.setState(() {}),
+            child: AlertDialog(content: Text('count ${s.n}')),
           ),
-      ],
-    );
-    expect(find.text('dialog'), findsOneWidget);
+        ],
+      );
+      expect(find.text('count 0'), findsOneWidget);
+      _NavState.latest.setState(() => _NavState.latest.n = 1);
+      await tester.pumpAndSettle();
+      expect(find.text('count 1'), findsOneWidget);
+    });
 
-    // not dismissible yet
-    await tester.tapAt(const Offset(5, 5));
-    await tester.pumpAndSettle();
-    expect(find.text('dialog'), findsOneWidget);
-
-    _NavState.latest.setState(() => _NavState.latest.n = 1);
-    await tester.pumpAndSettle();
-    await tester.tapAt(const Offset(5, 5));
-    await tester.pumpAndSettle();
-    expect(find.text('dialog'), findsNothing);
-  });
-
-  testWidgets('a DialogPage barrier no longer dismisses once onPop is null', (
-    tester,
-  ) async {
-    await _pumpNav(
+    testWidgets('a $name DialogPage barrier dismisses once onPop is set', (
       tester,
-      (s) => [
-        const NavPage(child: Scaffold(body: Text('home'))),
-        if (s.shown)
-          DialogPage(
-            onPop: s.n == 1 ? null : () => s.setState(() => s.shown = false),
-            child: const AlertDialog(content: Text('dialog')),
-          ),
-      ],
-    );
-    _NavState.latest.setState(() => _NavState.latest.n = 1);
-    await tester.pumpAndSettle();
-    await tester.tapAt(const Offset(5, 5));
-    await tester.pumpAndSettle();
-    expect(find.text('dialog'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+    ) async {
+      await _pumpNav(
+        tester,
+        (s) => [
+          const NavPage(child: Scaffold(body: Text('home'))),
+          if (s.shown)
+            dialog(
+              onPop: s.n == 0 ? null : () => s.setState(() => s.shown = false),
+              child: const AlertDialog(content: Text('dialog')),
+            ),
+        ],
+      );
+      expect(find.text('dialog'), findsOneWidget);
 
-  testWidgets('a DialogPage barrier follows barrierDismissible', (
-    tester,
-  ) async {
-    await _pumpNav(
+      // not dismissible yet
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('dialog'), findsOneWidget);
+
+      _NavState.latest.setState(() => _NavState.latest.n = 1);
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('dialog'), findsNothing);
+    });
+
+    testWidgets(
+      'a $name DialogPage barrier no longer dismisses once onPop is null',
+      (tester) async {
+        await _pumpNav(
+          tester,
+          (s) => [
+            const NavPage(child: Scaffold(body: Text('home'))),
+            if (s.shown)
+              dialog(
+                onPop: s.n == 1
+                    ? null
+                    : () => s.setState(() => s.shown = false),
+                child: const AlertDialog(content: Text('dialog')),
+              ),
+          ],
+        );
+        _NavState.latest.setState(() => _NavState.latest.n = 1);
+        await tester.pumpAndSettle();
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(find.text('dialog'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('a $name DialogPage barrier follows barrierDismissible', (
       tester,
-      (s) => [
-        const NavPage(child: Scaffold(body: Text('home'))),
-        if (s.shown)
-          DialogPage(
-            onPop: () => s.setState(() => s.shown = false),
-            barrierDismissible: s.n == 1,
-            child: const AlertDialog(content: Text('dialog')),
-          ),
-      ],
-    );
-    await tester.tapAt(const Offset(5, 5));
-    await tester.pumpAndSettle();
-    expect(find.text('dialog'), findsOneWidget);
+    ) async {
+      await _pumpNav(
+        tester,
+        (s) => [
+          const NavPage(child: Scaffold(body: Text('home'))),
+          if (s.shown)
+            dialog(
+              onPop: () => s.setState(() => s.shown = false),
+              barrierDismissible: s.n == 1,
+              child: const AlertDialog(content: Text('dialog')),
+            ),
+        ],
+      );
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('dialog'), findsOneWidget);
 
-    _NavState.latest.setState(() => _NavState.latest.n = 1);
-    await tester.pumpAndSettle();
-    await tester.tapAt(const Offset(5, 5));
-    await tester.pumpAndSettle();
-    expect(find.text('dialog'), findsNothing);
-  });
+      _NavState.latest.setState(() => _NavState.latest.n = 1);
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('dialog'), findsNothing);
+    });
+  }
 }

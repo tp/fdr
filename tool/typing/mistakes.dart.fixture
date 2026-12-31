@@ -42,6 +42,11 @@ List<NavEntry<OrdersRoute>> wrongPage() => [
   NavPage(route: const Profile(), child: const Text('x')), // error: argument_type_not_assignable
 ];
 
+// a sheet with a URL in a navigator without URLs
+List<NavEntry<Never>> wrongSheet() => [
+  SheetPage(route: const Profile(), child: const Text('x')), // error: argument_type_not_assignable
+];
+
 // a typed link to a route of another navigator
 void wrongOpen(FdrRouter<ShopRoute> router) {
   router.open(const Profile()); // error: argument_type_not_assignable

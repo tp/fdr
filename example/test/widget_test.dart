@@ -1,6 +1,8 @@
 // TODO(tp): Move goldens in here so implementation can be shared with demo gallery?
+import 'package:fdr/fdr.dart';
 import 'package:fdr_example/main.dart';
 import 'package:fdr_example/src/examples/dynamic_pop_navigator.dart';
+import 'package:fdr_example/src/examples/sheet_navigator.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,12 +26,47 @@ void main() {
     'Stateless Navigator',
     'Overlay Portal',
     'Tab shell',
+    'Sheet',
   ]) {
     testWidgets('the gallery opens "$example"', (tester) async {
       await tester.pumpWidget(const MyApp());
       await _open(tester, example);
       expect(tester.takeException(), isNull);
       expect(_gallery.hitTestable(), findsNothing);
+    });
+  }
+
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    testWidgets('the sheet example asks before it drops a draft on $platform', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: platform),
+          home: DeclarativeNavigator(navigator: SheetNavigator()),
+        ),
+      );
+      await tester.tap(find.byIcon(Icons.edit));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'milk');
+      await tester.pumpAndSettle();
+
+      Future<void> dragDown() async {
+        await tester.drag(find.text('Save'), const Offset(0, 500));
+        await tester.pumpAndSettle();
+      }
+
+      await dragDown();
+      await tester.tap(find.text('Keep'));
+      await tester.pumpAndSettle();
+      expect(find.text('milk').hitTestable(), findsOneWidget);
+
+      await dragDown();
+      await tester.tap(find.text('Discard'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('No note yet').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   }
 

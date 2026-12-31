@@ -1,7 +1,7 @@
 part of 'core.dart';
 
 /// An item of a navigator's [StatefulNavigatorState.build] list: a page, a
-/// dialog, tabs, or a child navigator.
+/// dialog, a sheet, tabs, or a child navigator.
 ///
 /// [R] is the route type of the navigator whose list the item belongs to.
 /// Items without a URL ([DialogPage], navigators with route type `Never`)
@@ -76,21 +76,115 @@ final class NavPage<R> implements NavEntry<R> {
 /// A modal dialog. It has no URL: the URL stays at the page below, so a
 /// reload or a shared link does not show it.
 ///
-/// Barrier taps, the back button and `Navigator.pop(context)` (e.g. an OK
-/// button in the dialog) all go through [onPop]. Without it the first two do
-/// nothing and `Navigator.pop` throws.
+/// Barrier taps, Escape, the back button and `Navigator.pop(context)` (e.g. an
+/// OK button in the dialog) all go through [onPop]. Without it the first three
+/// do nothing and `Navigator.pop` throws.
+///
+/// `DialogPage()` uses cupertino_ui's dialog route on iOS and macOS and
+/// material_ui's elsewhere, picked from the platform of the surrounding
+/// [Theme] (material_ui's, `defaultTargetPlatform` without one) when the
+/// dialog opens. Unlike [NavPage] it does so on the web too. That is the
+/// choice `AlertDialog.adaptive` makes, so use that as the [child]: the page
+/// chooses the barrier and the transition, never the look of the child.
+/// [DialogPage.material] and [DialogPage.cupertino] pick one explicitly, for
+/// an `AlertDialog` or a `CupertinoAlertDialog`.
+///
+/// In a plain `CupertinoApp`, `AlertDialog.adaptive` throws outside iOS and
+/// macOS, as it needs `MaterialLocalizations`; use [DialogPage.cupertino] with
+/// a `CupertinoAlertDialog` there.
 final class DialogPage implements NavEntry<Never> {
   const DialogPage({
     this.key,
     this.onPop,
     this.barrierDismissible = true,
     required this.child,
-  });
+  }) : _style = _PageStyle.adaptive;
+
+  const DialogPage.material({
+    this.key,
+    this.onPop,
+    this.barrierDismissible = true,
+    required this.child,
+  }) : _style = _PageStyle.material;
+
+  const DialogPage.cupertino({
+    this.key,
+    this.onPop,
+    this.barrierDismissible = true,
+    required this.child,
+  }) : _style = _PageStyle.cupertino;
 
   final LocalKey? key;
   final VoidCallback? onPop;
+
+  /// Whether a tap on the barrier and the Escape key run [onPop]. True on
+  /// every platform, unlike `showCupertinoDialog` and, on iOS and macOS,
+  /// `showAdaptiveDialog`.
   final bool barrierDismissible;
+
   final Widget child;
+  final _PageStyle _style;
+}
+
+/// A modal sheet that comes up from the bottom.
+///
+/// Like [NavPage], [route] gives it a URL; without one the URL stays at the
+/// page below. [onPop] runs when the sheet is dragged down, for system back and
+/// `Navigator.pop(context)`, and in a bottom sheet for a barrier tap and
+/// Escape. Without it, or while a `PopScope` in the sheet forbids it, a sheet
+/// that is dragged down comes back up.
+///
+/// `SheetPage()` uses cupertino_ui's sheet on iOS, which covers nearly the
+/// whole screen whatever its [child] is, and material_ui's modal bottom sheet
+/// elsewhere, which is as high as its [child], up to the safe area. So the
+/// child has to look right in both sizes; for a short menu use
+/// [SheetPage.material]. On macOS it is the bottom sheet too: the Cupertino
+/// one is as wide as the window there and does not close by Escape or a click
+/// outside. The platform is that of the surrounding [Theme] when the sheet
+/// opens, also on the web. [SheetPage.material] and [SheetPage.cupertino] pick
+/// one explicitly.
+///
+/// The [child] is placed on a `Material`. The bottom sheet's look comes from
+/// `ThemeData.bottomSheetTheme`, including its drag handle; a Cupertino sheet
+/// has the background color of a page. In a Cupertino sheet, a list that uses
+/// the primary scroll controller drags the sheet down from its top. In a
+/// bottom sheet a list only scrolls; use a
+/// `DraggableScrollableSheet(expand: false)` there, which stays at its minimum
+/// size when it is dragged down and there is no [onPop].
+///
+/// As in Flutter, the child keeps itself above the keyboard. A `Scaffold`
+/// does; around anything else put
+/// `Padding(padding: MediaQuery.viewInsetsOf(context))`.
+///
+/// Close the sheet by changing the state or with `Navigator.pop(context)`, not
+/// with `CupertinoSheetRoute.popSheet`, which pops the root navigator. The
+/// sheet covers the navigator whose list it is in; to cover a tab bar, list it
+/// next to the [TabsPage].
+///
+/// For other options of the two routes, use a [CustomPage].
+final class SheetPage<R> implements NavEntry<R> {
+  const SheetPage({this.key, this.route, this.onPop, required this.child})
+    : _style = _PageStyle.adaptive;
+
+  const SheetPage.material({
+    this.key,
+    this.route,
+    this.onPop,
+    required this.child,
+  }) : _style = _PageStyle.material;
+
+  const SheetPage.cupertino({
+    this.key,
+    this.route,
+    this.onPop,
+    required this.child,
+  }) : _style = _PageStyle.cupertino;
+
+  final LocalKey? key;
+  final R? route;
+  final VoidCallback? onPop;
+  final Widget child;
+  final _PageStyle _style;
 }
 
 /// A child navigator with its own route type [C], shown inside a navigator
@@ -177,7 +271,7 @@ typedef CustomPageBuilder = Page<Object?> Function(
   Widget child,
 );
 
-/// A page whose Flutter [Page] the app builds, e.g. a modal bottom sheet or a
+/// A page whose Flutter [Page] the app builds, e.g. an action sheet or a
 /// custom transition. Otherwise like [NavPage]: [route] gives it a URL, and
 /// [onPop] runs for back, swipe, barrier taps and `Navigator.pop`.
 ///
@@ -185,17 +279,30 @@ typedef CustomPageBuilder = Page<Object?> Function(
 /// shows an `AppBar` back button, which does nothing: Flutter's page routes
 /// ignore `Page.canPop` for it. [NavPage] does not have this problem.
 ///
-/// A route that pops itself, like a Cupertino sheet that is dragged down, has
-/// to offer that only when `canPop` is true (`enableDrag: canPop`). Without
-/// [onPop] the sheet comes back up and an error is reported. material_ui's
-/// modal bottom sheet asks before it closes, so it comes back up without an
-/// error.
+/// A route that pops itself, like a `CupertinoSheetRoute` of the app's own that
+/// is dragged down, has to offer that only when `canPop` is true
+/// (`enableDrag: canPop`). Without [onPop] the sheet comes back up and an error
+/// is reported. material_ui's modal bottom sheet asks before it closes, so it
+/// comes back up without an error. [SheetPage] takes care of both.
 ///
 /// ```dart
+/// class ActionSheetPage extends Page<Object?> {
+///   const ActionSheetPage({super.key, super.canPop, required this.child});
+///   final Widget child;
+///
+///   @override
+///   Route<Object?> createRoute(BuildContext context) => CupertinoModalPopupRoute(
+///     settings: this,
+///     builder: (context) =>
+///         (ModalRoute.settingsOf(context)! as ActionSheetPage).child,
+///   );
+/// }
+///
 /// CustomPage(
-///   onPop: () => setState(() => filtering = false),
-///   builder: (key, canPop, child) => SheetPage(key: key, canPop: canPop, child: child),
-///   child: FilterSheet(...),
+///   onPop: () => setState(() => choosing = false),
+///   builder: (key, canPop, child) =>
+///       ActionSheetPage(key: key, canPop: canPop, child: child),
+///   child: CupertinoActionSheet(...),
 /// )
 /// ```
 final class CustomPage<R> implements NavEntry<R> {
